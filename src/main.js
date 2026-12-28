@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createSuzukiSPresso } from "./suzuki-spresso.js";
+import { buildLivingRoom } from "./living-room.js";
+import { createWalk } from "./walk.js";
 
 // ============================================================================
 // EXACT ARCHITECTURAL MODEL: 5.00m x 12.00m Scandinavian House (NO STAIRS)
@@ -22,8 +24,8 @@ import { createSuzukiSPresso } from "./suzuki-spresso.js";
 const container = document.getElementById("viewport");
 function getSize() {
   const rect = container.getBoundingClientRect();
-  const w = Math.max(300, Math.round(rect.width || container.clientWidth || window.innerWidth || document.documentElement.clientWidth || 390));
-  const h = Math.max(360, Math.round(rect.height || container.clientHeight || window.innerHeight || document.documentElement.clientHeight || 680));
+  const w = Math.max(120, Math.round(rect.width || container.clientWidth || window.innerWidth || document.documentElement.clientWidth || 390));
+  const h = Math.max(120, Math.round(rect.height || container.clientHeight || window.innerHeight || document.documentElement.clientHeight || 680));
   return { w, h };
 }
 
@@ -36,15 +38,21 @@ function showOverlayMsg(msg, withReloadBtn = false) {
   if (!el) {
     el = document.createElement("div");
     el.id = "webgl-overlay";
-    el.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f8fafc;background:rgba(15,23,42,0.92);font-family:system-ui,sans-serif;font-size:13px;line-height:1.5;z-index:15;";
     container.appendChild(el);
   }
-  el.innerHTML = `<div><div>${msg}</div>${withReloadBtn ? '<button type="button" onclick="window.location.reload()" style="margin-top:12px;padding:8px 16px;border-radius:10px;border:1px solid #60a5fa;background:#2563eb;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">🔄 Muat Ulang 3D</button>' : ""}</div>`;
-  el.style.display = "flex";
+  el.textContent = msg;
+  if (withReloadBtn) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Muat ulang 3D";
+    btn.addEventListener("click", () => window.location.reload());
+    el.appendChild(btn);
+  }
+  el.hidden = false;
 }
 function hideOverlayMsg() {
   const el = document.getElementById("webgl-overlay");
-  if (el) el.style.display = "none";
+  if (el) el.hidden = true;
 }
 
 let renderer;
@@ -64,14 +72,19 @@ try {
       preserveDrawingBuffer: false,
     });
   } catch (err2) {
-    showOverlayMsg("WebGL tidak tersedia di perangkat ini.<br/><small style='opacity:.7'>" + String(err2) + "</small>", true);
+    showOverlayMsg("WebGL tidak tersedia di perangkat ini. " + String(err2), true);
     throw err2;
   }
 }
 
 const initSize = getSize();
-const maxDpr = initSize.w < 768 ? 1.25 : 1.5;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+// Batasi jumlah piksel, bukan DPR: area 3D di HP kini lebih kecil, jadi bisa lebih tajam dengan beban GPU yang sama.
+function getRenderDpr(w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  if (Math.min(window.innerWidth, window.innerHeight) >= 768) return Math.min(dpr, 1.5);
+  return Math.min(dpr, 2, Math.max(1.25, Math.sqrt(520000 / (w * h))));
+}
+renderer.setPixelRatio(getRenderDpr(initSize.w, initSize.h));
 renderer.setSize(initSize.w, initSize.h, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -323,30 +336,6 @@ function makeWoodDoorTexture() {
   ctx.lineWidth = 8;
   ctx.strokeRect(4, 4, 248, 504);
   const tex = canvasToSafeTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeChevronRugTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#f5efe6";
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = "#b59b7c";
-  ctx.lineWidth = 12;
-  for (let y = -32; y < 300; y += 36) {
-    ctx.beginPath();
-    for (let x = 0; x <= 256; x += 32) {
-      const yy = y + (x % 64 === 0 ? 0 : 18);
-      if (x === 0) ctx.moveTo(x, yy);
-      else ctx.lineTo(x, yy);
-    }
-    ctx.stroke();
-  }
-  const tex = canvasToSafeTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1.5, 2.2);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -983,6 +972,7 @@ function addInteriorDoor(hingeX, hingeZ, width, openAngleY, isBathroom = false) 
   const pivot = new THREE.Group();
   pivot.position.set(hingeX, FL, hingeZ);
   pivot.rotation.y = openAngleY;
+  pivot.userData.noBlock = true;
   const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, 2.08, 0.045), leafMat);
   leaf.position.set(width / 2, 1.04, 0);
   leaf.castShadow = true;
@@ -1075,9 +1065,15 @@ addBoxBounds(0.85, 1.30, FL + 0.72, FL + 0.76, 6.35, 6.45, matAlumFrame);
 addBoxBounds(0.90, 1.25, FL + 0.04, dTransomY - 0.04, 6.39, 6.41, matGlass, houseGroup, false);
 addBoxBounds(0.90, 2.10, dTransomY, dTop - 0.05, 6.39, 6.41, matGlass, houseGroup, false);
 //   Warm Light-Oak Front Door Leaf (X 1.30 -> 2.10, Y FL -> dTransomY - 0.04)
-const frontDoorLeaf = addBoxBounds(1.30, 2.10, FL + 0.01, dTransomY - 0.04, 6.375, 6.425, matWoodDoor);
-//   Silver door lever handle on left edge of leaf (matching Photo 2 & Photo 3!)
-addBoxBounds(1.35, 1.46, FL + 1.02, FL + 1.05, 6.42, 6.47, new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 }));
+//   Engsel di kanan (X 2.10), membuka ke dalam saat mode Ruang tamu.
+const frontDoor = new THREE.Group();
+frontDoor.position.set(2.10, 0, 6.40);
+frontDoor.userData.noBlock = true;
+houseGroup.add(frontDoor);
+const matDoorHandle = new THREE.MeshStandardMaterial({ color: 0xb4b6b8, metalness: 0.6, roughness: 0.3 });
+addBoxBounds(-0.80, 0, FL + 0.01, dTransomY - 0.04, -0.025, 0.025, matWoodDoor, frontDoor);
+addBoxBounds(-0.75, -0.64, FL + 1.02, FL + 1.05, 0.02, 0.07, matDoorHandle, frontDoor);
+addBoxBounds(-0.75, -0.64, FL + 1.02, FL + 1.05, -0.07, -0.02, matDoorHandle, frontDoor);
 
 // 2. Front Bedroom Protruding Wall at Z = 7.27 -> 7.40 (X 2.635 -> 5.00)
 //    Exact ratio from real built photo:
@@ -1285,7 +1281,6 @@ makeSideParapetWall(5.00 - T, EAVE_Y + 1.48, ROOF_Y_BACK + 0.14);
 // ============================================================================
 const matWoodWarm = new THREE.MeshStandardMaterial({ color: 0xb88958, roughness: 0.65 });
 const matWoodDark = new THREE.MeshStandardMaterial({ color: 0x7c5736, roughness: 0.7 });
-const matSofaGrey = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 });
 const matBedDark  = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.88 });
 const matBedSheet = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 });
 const matPillow   = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
@@ -1293,41 +1288,12 @@ const matCeramic  = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness:
 const matSteel    = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 });
 
 // 4.1 Living Room (X 0.13 -> 2.63, Z 2.66 -> 6.33)
-//   3-seat grey sofa along left wall (X 0.16 -> 0.92, Z 3.85 -> 5.55)
-addBoxBounds(0.16, 0.90, FL, FL + 0.42, 3.85, 5.55, matSofaGrey, furnitureGroup);
-addBoxBounds(0.16, 0.34, FL + 0.42, FL + 0.82, 3.85, 5.55, matSofaGrey, furnitureGroup); // backrest
-addBoxBounds(0.16, 0.90, FL + 0.42, FL + 0.62, 3.85, 4.00, matSofaGrey, furnitureGroup); // armrest
-addBoxBounds(0.16, 0.90, FL + 0.42, FL + 0.62, 5.40, 5.55, matSofaGrey, furnitureGroup); // armrest
-
-//   Chevron pattern rug (exact match to Image 1!)
-const rug = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.012, 1.55), new THREE.MeshStandardMaterial({ map: makeChevronRugTexture(), roughness: 0.95 }));
-rug.position.set(1.30, FL + 0.008, 4.70);
-rug.receiveShadow = true;
-furnitureGroup.add(rug);
-
-//   Round wooden coffee table
-const cTableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 24), matWoodWarm);
-cTableTop.position.set(1.32, FL + 0.42, 4.72);
-cTableTop.castShadow = true;
-furnitureGroup.add(cTableTop);
-const cTableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.40, 12), matAlumFrame);
-cTableLeg.position.set(1.32, FL + 0.20, 4.72);
-furnitureGroup.add(cTableLeg);
-
-//   TV Console & Flatscreen TV on right partition wall (X 2.25 -> 2.62, Z 4.10 -> 5.45)
-addBoxBounds(2.26, 2.62, FL, FL + 0.48, 4.15, 5.42, matWoodWarm, furnitureGroup);
-addBoxBounds(2.44, 2.49, FL + 0.56, FL + 1.12, 4.30, 5.26, matAlumFrame, furnitureGroup); // TV screen
-
-//   Dining Table + 2 Chairs at top-left (Z 2.75 -> 3.45, X 0.35 -> 1.55)
-addBoxBounds(0.38, 1.52, FL + 0.72, FL + 0.77, 2.74, 3.26, matWoodWarm, furnitureGroup);
-[[0.44, 2.80], [1.46, 2.80], [0.44, 3.20], [1.46, 3.20]].forEach(([lx, lz]) => {
-  addBoxBounds(lx - 0.025, lx + 0.025, FL, FL + 0.72, lz - 0.025, lz + 0.025, matWoodDark, furnitureGroup);
-});
-[0.68, 1.22].forEach((cx) => {
-  addBoxBounds(cx - 0.20, cx + 0.20, FL + 0.44, FL + 0.48, 3.24, 3.58, matWoodDark, furnitureGroup); // seat
-  addBoxBounds(cx - 0.20, cx + 0.20, FL + 0.48, FL + 0.84, 3.53, 3.58, matWoodDark, furnitureGroup); // back
-  addBoxBounds(cx - 0.18, cx - 0.14, FL, FL + 0.44, 3.26, 3.56, matWoodDark, furnitureGroup);
-  addBoxBounds(cx + 0.14, cx + 0.18, FL, FL + 0.44, 3.26, 3.56, matWoodDark, furnitureGroup);
+//   Tata letak sesuai denah: sofa kiri, TV kanan, meja makan belakang. Detail di living-room.js
+const livingFinish = new THREE.Group();
+houseGroup.add(livingFinish);
+const livingRoom = buildLivingRoom({
+  FL, ceilingY: EAVE_Y - 0.06, safeTexture: canvasToSafeTexture,
+  furniture: furnitureGroup, finish: livingFinish, ceiling: roofGroup,
 });
 
 // 4.2 Semi-Outdoor Back Kitchen (X 0.13 -> 1.75, Z 1.98 -> 2.53)
@@ -1670,44 +1636,83 @@ function loadSPressoGLB() {
 // ============================================================================
 // 5. 3D ARCHITECTURAL DIMENSION GUIDES (Exact Meters from Floor Plan!)
 // ============================================================================
-function makeLabelSprite(text, scaleMul = 1.0, borderColor = "#38bdf8") {
+// Label berukuran tetap di layar (px), jadi tetap terbaca di HP sejauh apa pun kameranya.
+const dimLabels = [];
+function drawLabel(l) {
+  const H = 72, PAD = 14;
   const c = document.createElement("canvas");
-  c.width = 256; c.height = 80;
   const ctx = c.getContext("2d");
-  const x = 12, y = 10, w = 232, h = 60, r = 14;
-  ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 34px sans-serif";
+  const font = '600 50px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
+  ctx.font = font;
+  c.width = Math.ceil(ctx.measureText(l.text).width) + PAD * 2;
+  c.height = H;
+  ctx.fillStyle = l.accent ? "#ffd21f" : "#ffffff";
+  ctx.fillRect(0, 0, c.width, H);
+  ctx.strokeStyle = "#17181a";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(0, 0, c.width, H);
+  ctx.fillStyle = "#17181a";
+  ctx.font = font;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 128, 42);
-  const tex = canvasToSafeTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true }));
-  sp.scale.set(0.92 * scaleMul, 0.29 * scaleMul, 1);
-  return sp;
+  ctx.fillText(l.text, c.width / 2, H / 2 + 3);
+  l.sprite.material.map?.dispose();
+  l.sprite.material.map = canvasToSafeTexture(c);
+  l.sprite.material.needsUpdate = true;
+  l.ratio = c.width / H;
+}
+function makeLabelSprite(text, accent) {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ sizeAttenuation: false, depthTest: false, toneMapped: false, fog: false }));
+  sprite.renderOrder = 10;
+  const l = { sprite, accent, text: text.replace(/(\d)\.(\d)/g, "$1,$2"), ratio: 3 };
+  drawLabel(l);
+  dimLabels.push(l);
+  return sprite;
 }
 
-const dimLineMat = new THREE.LineBasicMaterial({ color: 0x0284c7 });
-const dimAccentMat = new THREE.LineBasicMaterial({ color: 0xf59e0b });
+let labelPx = 21;
+function sizeLabels(w, h) {
+  labelPx = w < 768 ? 21 : 25;
+  const k = (2 * labelPx * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / h;
+  dimLabels.forEach((l) => l.sprite.scale.set(k * l.ratio, k, 1));
+  labelCamKey = "";
+}
+
+// Label yang bertabrakan digeser ke atas/bawah; kalau tetap tidak muat, disembunyikan sampai kamera mendekat.
+let labelCamKey = "";
+const _lp = new THREE.Vector3();
+function layoutLabels() {
+  if (!dimensionGroup.visible) return;
+  const key = currentWorkMode + camera.position.toArray().concat(camera.quaternion.toArray()).map((v) => v.toFixed(3)).join();
+  if (key === labelCamKey) return;
+  labelCamKey = key;
+  const { w, h } = getSize();
+  camera.updateMatrixWorld();
+  const placed = [];
+  dimLabels.forEach((l) => {
+    if (!l.sprite.parent.visible) return;
+    l.sprite.getWorldPosition(_lp).project(camera);
+    l.sprite.visible = _lp.z < 1;
+    if (_lp.z >= 1) return; // di belakang kamera
+    const x = ((_lp.x + 1) / 2) * w;
+    const y = ((1 - _lp.y) / 2) * h;
+    const hw = (labelPx * l.ratio) / 2;
+    const fit = [0, -1.1, 1.1].find((s) => {
+      const cy = y + s * labelPx;
+      return placed.every((p) => Math.abs(p.x - x) >= p.hw + hw + 1 || Math.abs(p.y - cy) >= labelPx + 1);
+    });
+    l.sprite.visible = fit !== undefined;
+    if (fit === undefined) return;
+    l.sprite.center.set(0.5, 0.5 + fit);
+    placed.push({ x, y: y + fit * labelPx, hw });
+  });
+}
+
+const dimLineMat = new THREE.LineBasicMaterial({ color: 0x17181a });
+const dimAccentMat = new THREE.LineBasicMaterial({ color: 0xc21f1f });
 
 function addDimLine(x1, z1, x2, z2, label, y = 0.08, opts = {}) {
-  const { scale = 1.0, accent = false, labelYOffset = 0.22, group = dimensionGroup } = opts;
+  const { accent = false, labelYOffset = 0.22, group = dimensionGroup } = opts;
   const mat = accent ? dimAccentMat : dimLineMat;
   const pts = [new THREE.Vector3(x1, y, z1), new THREE.Vector3(x2, y, z2)];
   group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
@@ -1719,7 +1724,7 @@ function addDimLine(x1, z1, x2, z2, label, y = 0.08, opts = {}) {
       : [new THREE.Vector3(px - tk, y, pz), new THREE.Vector3(px + tk, y, pz)];
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tpts), mat));
   });
-  const sp = makeLabelSprite(label, scale, accent ? "#f59e0b" : "#38bdf8");
+  const sp = makeLabelSprite(label, accent);
   sp.position.set((x1 + x2) / 2, y + labelYOffset, (z1 + z2) / 2);
   group.add(sp);
 }
@@ -1732,7 +1737,7 @@ function addVertDimLine(x, z, y1, y2, label, labelOffsetX = -0.34, group = dimen
     const tpts = [new THREE.Vector3(x - tk, py, z), new THREE.Vector3(x + tk, py, z)];
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tpts), dimAccentMat));
   });
-  const sp = makeLabelSprite(label, 0.72, "#f59e0b");
+  const sp = makeLabelSprite(label, true);
   sp.position.set(x + labelOffsetX, (y1 + y2) / 2, z);
   group.add(sp);
 }
@@ -1742,70 +1747,95 @@ const dimWallGroup   = new THREE.Group();
 const dimTableGroup  = new THREE.Group();
 const dimGateGroup   = new THREE.Group();
 const dimCanopyGroup = new THREE.Group();
-dimensionGroup.add(dimWallGroup, dimTableGroup, dimGateGroup, dimCanopyGroup);
+const dimLivingGroup = new THREE.Group();
+dimensionGroup.add(dimWallGroup, dimTableGroup, dimGateGroup, dimCanopyGroup, dimLivingGroup);
 
 // --- A. DIMENSI TEMBOK DEPAN SAJA (dimWallGroup — tanpa ukuran meja/pagar/kanopi!) ---
 addVertDimLine(0.06, 12.06, 0.00, 1.00, "T 1.00 m", 0.36, dimWallGroup);
 addVertDimLine(4.94, 12.06, 0.00, 1.00, "T 1.00 m", -0.36, dimWallGroup);
 // Tali air panels (62 · 62 · 61 cm) & taupe pillar (50 cm) along top of 2.35m front wall
-addDimLine(0.00, 12.02, 0.62, 12.02, "62 cm", 1.15, { scale: 0.50, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(0.62, 12.02, 1.24, 12.02, "62 cm", 1.15, { scale: 0.50, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(1.24, 12.02, 1.85, 12.02, "61 cm", 1.15, { scale: 0.50, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(1.85, 12.02, 2.35, 12.02, "50 cm", 1.15, { scale: 0.50, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(0.00, 10.25, 0.12, 10.25, "12 cm", 1.14, { scale: 0.56, accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(0.00, 12.02, 0.62, 12.02, "62 cm", 1.15, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(0.62, 12.02, 1.24, 12.02, "62 cm", 1.15, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(1.24, 12.02, 1.85, 12.02, "61 cm", 1.15, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(1.85, 12.02, 2.35, 12.02, "50 cm", 1.15, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(0.00, 10.25, 0.12, 10.25, "12 cm", 1.14, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
 // Front widths
-addDimLine(0.00, 12.48, 1.85, 12.48, "1.85 m", 0.06, { scale: 0.66, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(1.85, 12.48, 2.35, 12.48, "0.50 m", 0.06, { scale: 0.56, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(2.35, 12.48, 4.88, 12.48, "2.53 m", 0.06, { scale: 0.72, accent: true, labelYOffset: 0.14, group: dimWallGroup });
-addDimLine(0.00, 13.50, 2.35, 13.50, "2.35 m", 0.04, { scale: 0.78, labelYOffset: 0.08, group: dimWallGroup });
-addDimLine(2.35, 13.50, 5.00, 13.50, "2.65 m", 0.04, { scale: 0.78, labelYOffset: 0.08, group: dimWallGroup });
-addDimLine(0.00, 14.45, 5.00, 14.45, "5.00 m", 0.04, { scale: 0.84, labelYOffset: 0.08, group: dimWallGroup });
+addDimLine(0.00, 12.48, 1.85, 12.48, "1.85 m", 0.06, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(1.85, 12.48, 2.35, 12.48, "0.50 m", 0.06, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(2.35, 12.48, 4.88, 12.48, "2.53 m", 0.06, { accent: true, labelYOffset: 0.14, group: dimWallGroup });
+addDimLine(0.00, 13.50, 2.35, 13.50, "2.35 m", 0.04, { labelYOffset: 0.08, group: dimWallGroup });
+addDimLine(2.35, 13.50, 5.00, 13.50, "2.65 m", 0.04, { labelYOffset: 0.08, group: dimWallGroup });
+addDimLine(0.00, 14.45, 5.00, 14.45, "5.00 m", 0.04, { labelYOffset: 0.08, group: dimWallGroup });
 // Left & right side walls
-addDimLine(-0.42, 7.40, -0.42, 12.00, "4.60 m", 0.08, { scale: 0.80, group: dimWallGroup });
-addDimLine(5.42, 7.40, 5.42, 12.00, "4.60 m", 0.08, { scale: 0.80, group: dimWallGroup });
+addDimLine(-0.42, 7.40, -0.42, 12.00, "4.60 m", 0.08, { group: dimWallGroup });
+addDimLine(5.42, 7.40, 5.42, 12.00, "4.60 m", 0.08, { group: dimWallGroup });
 
 // --- B. DIMENSI MEJA OUTDOOR SAJA (dimTableGroup — terpisah dari tembok!) ---
 // Panjang meja (1.32m), lebar dari tembok kiri (66cm), tinggi meja (72cm), jarak depan (94cm) & belakang (99cm)
-addDimLine(0.84, 9.62, 0.84, 10.94, "1.32 m", 0.84, { scale: 0.56, accent: true, labelYOffset: 0.14, group: dimTableGroup });
-addDimLine(0.12, 9.52, 0.78, 9.52, "66 cm", 0.84, { scale: 0.52, accent: true, labelYOffset: 0.14, group: dimTableGroup });
+addDimLine(0.84, 9.62, 0.84, 10.94, "1.32 m", 0.84, { accent: true, labelYOffset: 0.14, group: dimTableGroup });
+addDimLine(0.12, 9.52, 0.78, 9.52, "66 cm", 0.84, { accent: true, labelYOffset: 0.14, group: dimTableGroup });
 addVertDimLine(0.82, 10.96, 0.078, 0.798, "T 72 cm", 0.40, dimTableGroup);
-addDimLine(0.50, 10.94, 0.50, 11.88, "94 cm", 0.42, { scale: 0.50, labelYOffset: 0.12, group: dimTableGroup });
-addDimLine(0.50, 8.63, 0.50, 9.62, "99 cm", 0.42, { scale: 0.50, labelYOffset: 0.12, group: dimTableGroup });
+addDimLine(0.50, 10.94, 0.50, 11.88, "94 cm", 0.42, { labelYOffset: 0.12, group: dimTableGroup });
+addDimLine(0.50, 8.63, 0.50, 9.62, "99 cm", 0.42, { labelYOffset: 0.12, group: dimTableGroup });
 
 // --- C. DIMENSI PAGAR DEPAN SAJA (dimGateGroup — hanya ukuran pagar & rel!) ---
 addVertDimLine(4.94, 12.16, 0.05, 1.25, "T 1.20 m", -0.38, dimGateGroup);
-addDimLine(2.34, 12.50, 4.00, 12.50, "1.66 m", 0.06, { scale: 0.74, accent: true, labelYOffset: 0.14, group: dimGateGroup });
-addDimLine(4.00, 12.50, 4.86, 12.50, "0.86 m", 0.06, { scale: 0.68, accent: true, labelYOffset: 0.14, group: dimGateGroup });
-addDimLine(2.34, 13.38, 4.86, 13.38, "2.53 m", 0.04, { scale: 0.74, labelYOffset: 0.08, group: dimGateGroup });
-addDimLine(0.55, 14.22, 4.05, 14.22, "Rel 3.50 m", 0.04, { scale: 0.76, accent: true, labelYOffset: 0.08, group: dimGateGroup });
+addDimLine(2.34, 12.50, 4.00, 12.50, "1.66 m", 0.06, { accent: true, labelYOffset: 0.14, group: dimGateGroup });
+addDimLine(4.00, 12.50, 4.86, 12.50, "0.86 m", 0.06, { accent: true, labelYOffset: 0.14, group: dimGateGroup });
+addDimLine(2.34, 13.38, 4.86, 13.38, "2.53 m", 0.04, { labelYOffset: 0.08, group: dimGateGroup });
+addDimLine(0.55, 14.22, 4.05, 14.22, "Rel 3.50 m", 0.04, { accent: true, labelYOffset: 0.08, group: dimGateGroup });
 
 // --- D. DIMENSI KANOPI ALDERON RS SAJA (dimCanopyGroup) ---
-addDimLine(0.04, 12.06, 4.96, 12.06, "L 4.92 m", 2.82, { scale: 0.84, accent: true, labelYOffset: 0.22, group: dimCanopyGroup });
-addDimLine(5.22, 7.42, 5.22, 12.00, "P 4.58 m", 2.86, { scale: 0.82, accent: true, labelYOffset: 0.22, group: dimCanopyGroup });
+addDimLine(0.04, 12.06, 4.96, 12.06, "L 4.92 m", 2.82, { accent: true, labelYOffset: 0.22, group: dimCanopyGroup });
+addDimLine(5.22, 7.42, 5.22, 12.00, "P 4.58 m", 2.86, { accent: true, labelYOffset: 0.22, group: dimCanopyGroup });
 addVertDimLine(5.16, 7.46, 0.00, 3.05, "T 3.05 m", 0.42, dimCanopyGroup);
 addVertDimLine(5.16, 11.96, 0.00, 2.66, "T 2.66 m", 0.42, dimCanopyGroup);
 addVertDimLine(-0.14, 11.92, 1.04, 2.67, "Tiang 1.63", -0.44, dimCanopyGroup);
-addDimLine(1.28, 9.72, 2.50, 9.72, "Kaso 1.22", 2.54, { scale: 0.64, labelYOffset: -0.14, group: dimCanopyGroup });
+addDimLine(1.28, 9.72, 2.50, 9.72, "Kaso 1.22", 2.54, { labelYOffset: -0.14, group: dimCanopyGroup });
+
+// --- E. DIMENSI RUANG TAMU (mati saat dibuka, nyalakan lewat Lapisan) ---
+addDimLine(0.13, 3.76, 2.635, 3.76, "2.50 m", 0.16, { accent: true, labelYOffset: 0.05, group: dimLivingGroup });
+addDimLine(2.22, 2.665, 2.22, 6.335, "3.67 m", 0.16, { accent: true, labelYOffset: 0.05, group: dimLivingGroup });
+addDimLine(1.02, 3.95, 1.02, 5.80, "Sofa 1.85", 0.60, { labelYOffset: 0.05, group: dimLivingGroup });
+addDimLine(2.25, 4.78, 2.25, 6.18, "Rak 1.40", 0.66, { labelYOffset: 0.05, group: dimLivingGroup });
+addDimLine(0.32, 3.38, 1.42, 3.38, "Meja 1.10", 0.88, { labelYOffset: 0.05, group: dimLivingGroup });
+addVertDimLine(2.56, 4.60, FL, 3.06, "T 2.94 m", 0, dimLivingGroup);
 
 dimensionGroup.visible = false;
 
 // ============================================================================
 // 6. INTERACTIVE CAMERA PRESETS, PATOKAN TUKANG WORK MODES, DEEP LINKS & UI
 // ============================================================================
+// `pos`/`target` menentukan arah pandang; `box` [x1,y1,z1,x2,y2,z2] adalah bagian yang wajib terlihat utuh.
 const PRESETS = {
-  front:        { pos: [2.50, 2.35, 20.6], target: [2.50, 1.95, 7.00], roof: true },
-  iso:          { pos: [12.4, 9.6, 19.8],  target: [2.50, 1.40, 6.80], roof: true },
-  cutaway:      { pos: [-5.5, 9.8, 14.5],  target: [2.50, 0.80, 5.60], roof: false },
-  top:          { pos: [2.50, 22.8, 6.02], target: [2.50, 0.00, 6.00], roof: false },
-  back:         { pos: [-2.6, 4.6, -7.8],  target: [2.20, 2.00, 2.20], roof: true },
-  // Job-focused contractor angles
-  wall_front:   { pos: [2.45, 2.25, 20.4], target: [2.45, 0.85, 11.40], roof: true },
-  wall_side:    { pos: [6.40, 3.60, 15.8], target: [1.20, 0.70, 10.20], roof: true },
-  table_iso:    { pos: [3.95, 2.95, 13.5], target: [0.68, 0.56, 10.28], roof: true },
-  table_side:   { pos: [3.35, 1.12, 10.3], target: [0.48, 0.48, 10.30], roof: true },
-  gate_front:   { pos: [2.55, 2.15, 20.4], target: [2.55, 0.85, 11.60], roof: true },
-  canopy_top:   { pos: [10.4, 6.8, 17.6],  target: [2.50, 2.05, 9.60],  roof: true },
-  canopy_under: { pos: [2.55, 1.42, 16.4], target: [2.50, 2.72, 9.30],  roof: true },
+  front:        { pos: [2.50, 2.35, 20.6], target: [2.50, 1.95, 7.00], box: [-0.1, 0, 7.4, 5.1, 5.65, 12.1], roof: true },
+  iso:          { pos: [12.4, 9.6, 19.8],  target: [2.50, 1.40, 6.80], box: [0, 0, 1.5, 5, 4.9, 12.2], roof: true },
+  cutaway:      { pos: [-5.5, 9.8, 14.5],  target: [2.50, 0.80, 5.60], box: [0, 0, 0, 5, 3, 12], roof: false },
+  top:          { pos: [2.50, 22.8, 6.02], target: [2.50, 0.00, 6.00], box: [0, 0, 0, 5, 3.1, 12], roof: false },
+  back:         { pos: [-2.6, 4.6, -7.8],  target: [2.20, 2.00, 2.20], box: [0, 0, 0, 5, 4.6, 6], roof: true },
+  wall_front:   { pos: [2.45, 5.20, 19.5], target: [2.45, 0.85, 11.40], box: [-0.45, 0, 11, 5.45, 1.5, 14.45], roof: true },
+  wall_side:    { pos: [6.40, 3.60, 15.8], target: [1.20, 0.70, 10.20], box: [-0.5, 0, 7.4, 5.5, 1.2, 13.6], roof: true },
+  table_iso:    { pos: [3.30, 3.40, 9.20], target: [0.68, 0.56, 10.28], box: [0, 0, 8.6, 1.5, 1.1, 11.9], roof: true },
+  table_side:   { pos: [3.35, 1.12, 10.3], target: [0.48, 0.48, 10.30], box: [0, 0, 8.6, 1.2, 1.1, 11.9], roof: true },
+  gate_front:   { pos: [2.55, 3.60, 20.4], target: [2.55, 0.85, 11.60], box: [0.2, 0, 12.1, 5.2, 1.4, 14.2], roof: true },
+  canopy_top:   { pos: [10.4, 6.8, 17.6],  target: [2.50, 2.05, 9.60],  box: [-0.5, 0, 7.4, 5.6, 3.1, 12.1], roof: true },
+  canopy_under: { pos: [2.55, 1.42, 16.4], target: [2.50, 2.72, 9.30],  box: [-0.55, 0.6, 8.5, 5.7, 3.1, 12.0], roof: true, low: true },
+  // Ruang tamu. `walk`: berdiri di `at` [x, z] setinggi mata, menghadap `look`.
+  live_door:    { walk: true, at: [1.62, 6.02], look: [1.12, 0.95, 3.30], roof: true },
+  live_tv:      { walk: true, at: [0.70, 4.88], eyeH: 1.12, look: [2.60, 1.12, 5.36], roof: true },
+  live_dine:    { walk: true, at: [1.92, 3.02], look: [0.95, 0.85, 5.55], roof: true },
+  live_top:     { pos: [2.30, 10.4, 6.90], target: [1.38, 0.40, 4.50], box: [0.13, 0.12, 2.6, 2.7, 1.8, 6.4], roof: false },
+};
+const WALK_START = { at: [1.68, 8.10], look: [1.62, 1.45, 5.00] };
+
+const HOUSE_VIEWS = [["front", "Rumah depan"], ["iso", "Serong"], ["cutaway", "Interior"], ["top", "Denah"], ["back", "Belakang"]];
+const MODE_VIEWS = {
+  wall:   [["wall_front", "Tembok depan"], ["wall_side", "Tembok samping"]],
+  table:  [["table_iso", "Meja serong"], ["table_side", "Meja samping"]],
+  gate:   [["gate_front", "Pagar depan"]],
+  canopy: [["canopy_top", "Kanopi atas"], ["canopy_under", "Rangka bawah"]],
+  living: [["live_door", "Dari pintu"], ["live_tv", "Duduk di sofa"], ["live_dine", "Meja makan"], ["live_top", "Dari atas"]],
+  all:    [],
 };
 
 const MODE_SLUGS = {
@@ -1813,6 +1843,7 @@ const MODE_SLUGS = {
   table:  "meja",
   gate:   "pagar",
   canopy: "kanopi",
+  living: "ruang-tamu",
   all:    "lengkap",
 };
 const SLUG_TO_MODE = {
@@ -1820,86 +1851,96 @@ const SLUG_TO_MODE = {
   meja: "table",    table: "table",   cafe: "table",
   pagar: "gate",    gate: "gate",
   kanopi: "canopy", canopy: "canopy",
+  "ruang-tamu": "living", tamu: "living", living: "living",
   lengkap: "all",   rumah: "all",     full: "all",    all: "all",
 };
 
+// Baris ukuran: [nama, nilai utama, catatan]
 const WORK_SPECS = {
   wall: {
-    badge: "🧱 Tembok",
-    shortName: "Tembok Depan",
-    title: "Patokan Tukang — Tembok Depan (Polos Tanpa Meja)",
+    name: "Tembok depan",
     rows: [
-      ["Tinggi Tembok", "1,00 m (+ topi/kopping abu 4 cm)"],
-      ["Tebal Tembok", "12 cm (hebel 10 cm + plester aci)"],
-      ["Plint Bawah", "10 cm abu tua (anti cipratan air)"],
-      ["Tembok Depan Taman", "Total 2,35 m = Putih 1,85 m + Pilar Taupe 50 cm (+2 cm maju)"],
-      ["Jarak Tali Air Depan", "3 bidang: 62 cm · 62 cm · 61 cm (samping kiri/kanan POLOS)"],
-      ["Panjang Samping Kiri/Kanan", "4,60 m (dari muka rumah ke depan)"],
-      ["Bukaan Carport", "2,65 m as-ke-as (bersih antar muka tembok 2,53 m)"],
-      ["Taman Batu Split", "3,45 × 2,35 m (asli penuh), lis penahan tinggi 9 cm tebal 8 cm"],
-      ["Titik Lampu Tempel", "Tinggi 62 cm: 1 pilar depan + 2 dinding kiri + 1 dalam depan"],
+      ["Tinggi tembok", "1,00 m", "Ditambah topi/kopping abu 4 cm"],
+      ["Tebal tembok", "12 cm", "Hebel 10 cm + plester aci"],
+      ["Plint bawah", "10 cm", "Abu tua, anti cipratan air"],
+      ["Tembok depan taman", "2,35 m", "Putih 1,85 m + pilar taupe 50 cm (maju 2 cm)"],
+      ["Jarak tali air depan", "62 · 62 · 61 cm", "3 bidang. Samping kiri dan kanan polos"],
+      ["Panjang samping kiri/kanan", "4,60 m", "Dari muka rumah ke depan"],
+      ["Bukaan carport", "2,65 m", "As ke as. Bersih antar muka tembok 2,53 m"],
+      ["Taman batu split", "3,45 × 2,35 m", "Asli penuh. Lis penahan tinggi 9 cm, tebal 8 cm"],
+      ["Titik lampu tempel", "Tinggi 62 cm", "1 pilar depan, 2 dinding kiri, 1 dalam depan"],
     ],
   },
   table: {
-    badge: "☕ Meja",
-    shortName: "Meja Outdoor",
-    title: "Patokan Tukang — Meja Beton Outdoor & Kursi",
+    name: "Meja outdoor",
     rows: [
-      ["Posisi Meja", "Kotak minimalis NEMPEL tembok kiri (mulai X = 12 cm)"],
-      ["Panjang Meja", "1,32 m (sejajar tembok kiri)"],
-      ["Lebar Meja", "66 cm (dari muka dalam tembok kiri ke arah taman)"],
-      ["Tinggi Total Meja", "72 cm dari permukaan batu split (top table Y = 80 cm)"],
-      ["Tebal Top Cor", "7,5 cm beton ekspos aci halus + balok bawah nempel tembok 8 cm"],
-      ["Kaki Beton U-Shape", "2 kaki plat cor di ujung meja, tebal 8 cm × lebar 63 cm"],
-      ["Jarak dari Tembok Depan", "94 cm (cukup untuk pot sudut & sirkulasi kaki)"],
-      ["Jarak dari Lis Belakang", "99 cm (lalu-lalang dari teras & pijakan batu)"],
-      ["Kursi & Lampu", "2 kursi cafe besi hitam + kayu oak; 2 lampu dinding kiri tepat mengapit meja"],
+      ["Panjang meja", "1,32 m", "Sejajar tembok kiri"],
+      ["Lebar meja", "66 cm", "Dari muka dalam tembok kiri ke arah taman"],
+      ["Tinggi total meja", "72 cm", "Dari permukaan batu split (top table Y = 80 cm)"],
+      ["Tebal top cor", "7,5 cm", "Beton ekspos aci halus + balok bawah nempel tembok 8 cm"],
+      ["Kaki beton U-shape", "8 × 63 cm", "2 kaki plat cor di ujung meja (tebal × lebar)"],
+      ["Jarak dari tembok depan", "94 cm", "Cukup untuk pot sudut dan sirkulasi kaki"],
+      ["Jarak dari lis belakang", "99 cm", "Lalu-lalang dari teras dan pijakan batu"],
+      ["Posisi meja", "Nempel tembok kiri", "Kotak minimalis, mulai X = 12 cm"],
+      ["Kursi dan lampu", "2 kursi, 2 lampu", "Kursi cafe besi hitam + kayu oak. Lampu dinding kiri tepat mengapit meja"],
     ],
   },
   gate: {
-    badge: "🚪 Pagar",
-    shortName: "Pagar Depan",
-    title: "Patokan Tukang — Pagar Sliding & Pintu",
+    name: "Pagar depan",
     rows: [
-      ["Sistem Pagar", "1 Rel tunggal di DEPAN (tanpa rel double, taman bersih)"],
-      ["Tinggi Daun Pagar", "1,20 m (clearance bawah 4,5 cm untuk roda & rel)"],
-      ["Daun Sliding Kiri", "Lebar 1,66 m (geser penuh ke depan tembok taman 2,35 m)"],
-      ["Pintu Swing Kanan", "Lebar 0,86 m, engsel kanan, BUKA KE DEPAN (±94°)"],
-      ["Total Bukaan Pagar", "2,53 m bersih (antara pilar taupe & tiang engsel kanan)"],
-      ["Panjang Rel Depan", "3,50 m besi siku/behel (posisi ±10 cm di depan muka tembok)"],
-      ["Rangka & Isian", "Hollow hitam doff 4×4 cm + 7 bilah woodplank horizontal"],
-      ["Ukuran Bilah", "Tinggi bilah 12,2 cm, celah antar bilah ±2,6 cm, warna oak"],
-      ["Handle & Guide", "Handle vertikal 30 cm (T 72 cm), guide atas di sudut pilar taupe"],
+      ["Tinggi daun pagar", "1,20 m", "Jarak bawah 4,5 cm untuk roda dan rel"],
+      ["Daun sliding kiri", "1,66 m", "Geser penuh ke depan tembok taman 2,35 m"],
+      ["Pintu swing kanan", "0,86 m", "Engsel kanan, buka ke depan (±94°)"],
+      ["Total bukaan pagar", "2,53 m", "Bersih, antara pilar taupe dan tiang engsel kanan"],
+      ["Panjang rel depan", "3,50 m", "Besi siku/behel, ±10 cm di depan muka tembok"],
+      ["Sistem pagar", "1 rel di depan", "Rel tunggal, bukan rel double. Taman bersih"],
+      ["Rangka dan isian", "Hollow 4 × 4 cm", "Hitam doff + 7 bilah woodplank horizontal"],
+      ["Ukuran bilah", "12,2 cm", "Celah antar bilah ±2,6 cm, warna oak"],
+      ["Handle dan guide", "Handle 30 cm", "Vertikal, tinggi 72 cm. Guide atas di sudut pilar taupe"],
     ],
   },
   canopy: {
-    badge: "☂ Kanopi",
-    shortName: "Kanopi Alderon RS",
-    title: "Patokan Tukang — Kanopi Alderon RS",
+    name: "Kanopi Alderon RS",
     rows: [
-      ["Atap", "Alderon RS putih 1 LAPIS (rangka ekspos, TANPA plafon/gypsum)"],
-      ["Ukuran Total", "Lebar 4,92 m × Panjang ke depan 4,58 m (tanpa tiang tengah)"],
-      ["Tinggi & Kemiringan", "Belakang 3,05 m → Depan 2,66 m (turun 39 cm / ~8,5%)"],
-      ["Posisi Belakang", "Menempel tepat di atas topi-topi teras (2,97 m) agar tak terhalang"],
-      ["Tiang Hollow", "4 tiang di atas tembok samping (depan 8×8 cm T 1,63 m; belakang 6×6 cm T 2,00 m)"],
-      ["Rangka Balok & Kaso", "Keliling 5×9 cm + 3 kaso memanjang 4×8 cm (jarak 1,22 m)"],
-      ["Reng & Talang", "6 reng melintang 4×4 cm (jarak ±76 cm) + talang depan hitam doff"],
-      ["Titik Lampu Kanopi", "2 lampu gantung cafe (T 2,38 m) + 4 spot tempel rangka carport"],
+      ["Ukuran total", "4,92 × 4,58 m", "Lebar × panjang ke depan, tanpa tiang tengah"],
+      ["Tinggi belakang", "3,05 m", "Menempel tepat di atas topi-topi teras (2,97 m) agar tidak terhalang"],
+      ["Tinggi depan", "2,66 m", "Turun 39 cm (~8,5%)"],
+      ["Atap", "Alderon RS putih", "1 lapis, rangka ekspos, tanpa plafon/gypsum"],
+      ["Tiang depan", "8 × 8 cm", "Hollow, tinggi 1,63 m, di atas tembok samping"],
+      ["Tiang belakang", "6 × 6 cm", "Hollow, tinggi 2,00 m, di atas tembok samping. Total 4 tiang"],
+      ["Balok keliling", "5 × 9 cm"],
+      ["Kaso memanjang", "3 buah, 4 × 8 cm", "Jarak 1,22 m"],
+      ["Reng melintang", "6 buah, 4 × 4 cm", "Jarak ±76 cm. Talang depan hitam doff"],
+      ["Titik lampu kanopi", "2 gantung, 4 spot", "Lampu gantung cafe tinggi 2,38 m, spot tempel rangka carport"],
+    ],
+  },
+  living: {
+    name: "Ruang tamu",
+    rows: [
+      ["Ukuran ruang", "2,50 × 3,67 m", "Bersih antar dinding, termasuk area makan"],
+      ["Tinggi plafon", "2,94 m", "Usulan: tepi turun 14 cm selebar 28 cm, LED tersembunyi"],
+      ["Panel dinding TV", "1,63 m", "Usulan: kisi kayu oak, 30 bilah 34 mm, jarak as 55 mm"],
+      ["Rak TV gantung", "1,40 × 0,32 m", "Bawah rak 24 cm dari lantai, tinggi rak 28 cm"],
+      ["TV", "50 inci", "Tepi bawah 78 cm dari lantai"],
+      ["Sofa", "1,85 × 0,82 m", "Nempel dinding kiri, tinggi duduk 43 cm"],
+      ["Meja makan", "1,10 × 0,60 m", "Tinggi 75 cm, 2 kursi"],
+      ["Cat dinding sofa", "Taupe, tinggi 1,15 m", "Senada kolom fasad. Ambang oak untuk bingkai, putih di atasnya"],
+      ["Lantai", "Motif kayu oak", "Usulan pengganti keramik terang, sampai lorong"],
+      ["Jalur jalan", "± 50 cm", "Antara meja tamu dan rak TV"],
     ],
   },
   all: {
-    badge: "🏠 Lengkap",
-    shortName: "Rumah Lengkap",
-    title: "Ringkasan Keseluruhan — Rumah D-05 (5 × 12 m)",
+    name: "Rumah lengkap",
     rows: [
-      ["Ukuran Lahan", "5,00 × 12,00 m (Tipe 36/60 tanpa tangga depan, fasad & jendela sesuai foto asli)"],
-      ["Taman & Carport", "Taman batu split asli 2,35 m + Carport abu tua 2,65 × 4,60 m"],
-      ["Tembok Depan", "Tinggi 1,00 m, tebal 12 cm, tali air depan (62·62·61 cm) + pilar taupe 50 cm"],
-      ["Meja Outdoor", "Meja beton kotak 132 × 66 cm (T 72 cm) nempel kiri + 2 kursi cafe"],
-      ["Pagar Depan", "Sliding 1 rel depan (1,66 m) + pintu swing buka depan (0,86 m), rel 3,50 m"],
-      ["Kanopi", "Alderon RS putih 1 lapis ekspos (4,92 × 4,58 m), tanpa gypsum"],
-      ["Atap & Belakang", "Segitiga hanya fasad depan, atap miring belakang, dapur tutup full + jendela 1×1 m"],
-      ["Mobil Simulasi", "Suzuki S-Presso skala 1:1 (3,56 × 1,52 m) — bisa tampil/sembunyi di ⚙ Lapisan"],
+      ["Ukuran lahan", "5,00 × 12,00 m", "Tipe 36/60 tanpa tangga depan, fasad dan jendela sesuai foto asli"],
+      ["Carport", "2,65 × 4,60 m", "Abu tua"],
+      ["Taman batu split", "2,35 m", "Lebar asli"],
+      ["Tembok depan", "Tinggi 1,00 m", "Tebal 12 cm, tali air depan 62 · 62 · 61 cm + pilar taupe 50 cm"],
+      ["Meja outdoor", "132 × 66 cm", "Beton kotak, tinggi 72 cm, nempel kiri + 2 kursi cafe"],
+      ["Pagar depan", "1,66 + 0,86 m", "Sliding 1 rel depan + pintu swing buka depan. Rel 3,50 m"],
+      ["Kanopi", "4,92 × 4,58 m", "Alderon RS putih 1 lapis ekspos, tanpa gypsum"],
+      ["Atap dan belakang", "Miring ke belakang", "Segitiga hanya di fasad depan. Dapur tutup penuh + jendela 1 × 1 m"],
+      ["Mobil simulasi", "3,56 × 1,52 m", "Suzuki S-Presso skala 1:1. Bisa disembunyikan di Lapisan"],
     ],
   },
 };
@@ -1907,17 +1948,51 @@ const WORK_SPECS = {
 let animCam = null;
 let currentPresetName = "iso";
 let currentWorkMode = "all";
+let doorT = 0, doorTarget = 0; // pintu depan: 0 tutup, 1 buka
 
-function getPortraitDistScale() {
-  const { w, h } = getSize();
-  const aspect = w / h;
-  return aspect < 0.85 ? Math.min(1.58, 0.90 / Math.pow(aspect, 0.58)) : 1.0;
+let userMovedCam = false;
+controls.addEventListener("start", () => { userMovedCam = true; animCam = null; });
+
+// Ruang di tepi area 3D yang tertutup tombol, plus jarak aman untuk label ukuran.
+function getStageInsets() {
+  const tools = document.querySelector(".tools");
+  const gate = document.querySelector(".gate-acts");
+  const tw = tools.offsetWidth, th = tools.offsetHeight;
+  return {
+    t: tw > th ? th + 10 : 0,
+    r: tw && tw < th ? tw + 10 : 0,
+    b: gate.offsetHeight ? gate.offsetHeight + 10 : 0,
+  };
 }
-function getScaledPresetPos(p) {
-  const s = getPortraitDistScale();
-  const tgt = new THREE.Vector3(...p.target);
-  const pos = new THREE.Vector3(...p.pos);
-  return tgt.clone().add(pos.sub(tgt).multiplyScalar(s));
+
+// Cari posisi kamera terdekat yang memuat seluruh `box` preset, berapa pun bentuk layarnya.
+function fitPreset(p) {
+  const { w, h } = getSize();
+  const { t, r, b } = getStageInsets();
+  const fullV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const fullH = fullV * (w / h);
+  const tanV = (fullV * Math.max(h - t - b - 36, 80)) / h;
+  const tanH = (fullH * Math.max(w - r - 56, 80)) / w;
+  const dir = new THREE.Vector3(...p.pos).sub(new THREE.Vector3(...p.target)).normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+  const up = dir.clone().cross(right);
+  const [x1, y1, z1, x2, y2, z2] = p.box;
+  const target = new THREE.Vector3((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  const corners = [];
+  for (const x of [x1, x2]) for (const y of [y1, y2]) for (const z of [z1, z2]) corners.push(new THREE.Vector3(x, y, z));
+  let dist = 0;
+  for (let i = 0; i < 5; i++) {
+    const rel = corners.map((c) => c.clone().sub(target)).map((r) => [r.dot(right), r.dot(up), r.dot(dir)]);
+    dist = Math.max(...rel.map(([x, y, z]) => z + Math.max(Math.abs(x) / tanH, Math.abs(y) / tanV)));
+    const mid = (k) => {
+      const v = rel.map((r) => r[k] / (dist - r[2]));
+      return ((Math.min(...v) + Math.max(...v)) / 2) * dist;
+    };
+    target.addScaledVector(right, mid(0)).addScaledVector(up, mid(1));
+  }
+  target.addScaledVector(right, (r / w) * fullH * dist).addScaledVector(up, ((t - b) / h) * fullV * dist);
+  dist = THREE.MathUtils.clamp(dist, controls.minDistance, controls.maxDistance);
+  return { pos: target.clone().addScaledVector(dir, dist), target };
 }
 
 // Strict visible-only dimension synchronizer:
@@ -1937,6 +2012,7 @@ function syncDimGroups() {
     dimTableGroup.visible  = false;
     dimGateGroup.visible   = false;
     dimCanopyGroup.visible = false;
+    dimLivingGroup.visible = false;
     return;
   }
 
@@ -1945,6 +2021,7 @@ function syncDimGroups() {
   dimTableGroup.visible  = dimsOn && currentWorkMode === "table" && outdoorTableGroup.visible;
   dimGateGroup.visible   = dimsOn && currentWorkMode === "gate" && gateGroup.visible;
   dimCanopyGroup.visible = dimsOn && currentWorkMode === "canopy" && canopyGroup.visible;
+  dimLivingGroup.visible = dimsOn && currentWorkMode === "living";
 }
 
 // Shareable Link Helpers (?mode=tembok on http/https, #mode=tembok on file/local)
@@ -1981,14 +2058,12 @@ function buildShareUrl(mode) {
   }
 }
 
-function updateBrowserUrl(mode) {
+// Dari daftar -> pekerjaan menambah riwayat, supaya tombol Back di HP kembali ke daftar, bukan keluar.
+function updateBrowserUrl(mode, push) {
   try {
-    const targetUrl = buildShareUrl(mode);
-    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-      window.history.replaceState(null, "", targetUrl);
-    } else {
-      window.history.replaceState(null, "", `#mode=${MODE_SLUGS[mode] || "lengkap"}`);
-    }
+    const url = buildShareUrl(mode);
+    if (push) window.history.pushState({ fromHome: true }, "", url);
+    else window.history.replaceState(window.history.state, "", url);
   } catch (_) {}
 }
 
@@ -2022,35 +2097,80 @@ function fallbackCopy(text) {
 
 function copyModeLink(mode) {
   const url = buildShareUrl(mode);
-  const name = WORK_SPECS[mode]?.shortName || mode;
+  const name = WORK_SPECS[mode]?.name || mode;
   copyTextSafe(url).then(() => {
-    showToast(`✓ Link ${name} disalin!`);
+    showToast(`Link ${name} disalin`);
   });
 }
 
 function renderShareSheet() {
-  const curUrl = buildShareUrl(currentWorkMode);
-  const curInput = document.getElementById("share-current-url");
-  if (curInput) curInput.value = curUrl;
-  const curLabel = document.getElementById("share-current-label");
-  if (curLabel) curLabel.textContent = WORK_SPECS[currentWorkMode]?.shortName || "Mode Aktif";
+  document.getElementById("share-current-url").value = buildShareUrl(currentWorkMode);
+  document.getElementById("share-current-label").textContent = WORK_SPECS[currentWorkMode].name;
+  document.getElementById("btn-native-share").hidden = typeof navigator.share !== "function";
+}
 
-  document.querySelectorAll("[data-share-preview]").forEach((el) => {
-    const m = el.dataset.sharePreview;
-    const slug = MODE_SLUGS[m] || m;
-    el.textContent = window.location.protocol.startsWith("http") ? `?mode=${slug}` : `#mode=${slug}`;
-  });
-  document.querySelectorAll("[data-copy-mode]").forEach((el) => {
-    el.classList.toggle("active-mode", el.dataset.copyMode === currentWorkMode);
-  });
-  const nativeBtn = document.getElementById("btn-native-share");
-  if (nativeBtn) nativeBtn.style.display = typeof navigator.share === "function" ? "inline-flex" : "none";
+// Kotak penghalang di denah, diambil dari dinding & perabot asli (yang setinggi badan).
+function collectBlocks() {
+  houseGroup.updateMatrixWorld(true);
+  const out = [], b = new THREE.Box3();
+  const skip = new Set([roofGroup, canopyGroup, dimensionGroup, carGroup]);
+  const visit = (o) => {
+    if (skip.has(o) || !o.visible || o.userData.noBlock) return;
+    if (o.isMesh) {
+      b.setFromObject(o);
+      if (b.max.y > 0.32 && b.min.y < 1.6) out.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+    }
+    o.children.forEach(visit);
+  };
+  visit(houseGroup);
+  if (carGroup.visible) {
+    b.setFromObject(carGroup);
+    if (!b.isEmpty()) out.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+  }
+  return out;
+}
+const walk = createWalk({
+  camera, scene,
+  dom: renderer.domElement,
+  bounds: [0.15, 4.85, 0.15, 11.8],
+  floorAt: (x, z) => FL * THREE.MathUtils.clamp((7.55 - z) / 0.3, 0, 1),
+  onWalk: () => document.body.classList.add("walked"),
+});
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function applyFov() {
+  const { w, h } = getSize();
+  camera.aspect = w / h;
+  if (walk.active) {
+    const v = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(39)) / camera.aspect);
+    camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(v), 56, 80);
+  } else {
+    camera.fov = camera.aspect < 0.85 ? 44 : 40;
+  }
+  camera.updateProjectionMatrix();
+  sizeLabels(w, h);
+}
+function setWalking(on) {
+  document.body.classList.toggle("walking", on);
+  controls.enabled = !on;
+  applyFov();
+}
+function leaveWalk() {
+  if (!walk.active) return;
+  walk.leave();
+  controls.target.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(controls.minDistance));
+  setWalking(false);
 }
 
 function setCameraPreset(name, instant = false) {
   const p = PRESETS[name];
   if (!p) return;
   currentPresetName = name;
+  userMovedCam = false;
+  if (!p.walk) {
+    leaveWalk();
+    controls.maxPolarAngle = Math.PI * (p.low ? 0.62 : 0.495);
+  }
   roofGroup.visible = p.roof;
   if (!p.roof) {
     canopyGroup.visible = false;
@@ -2059,10 +2179,18 @@ function setCameraPreset(name, instant = false) {
     canopyGroup.visible = cel ? cel.checked : true;
   }
   syncDimGroups();
-  const endPos = getScaledPresetPos(p);
+  if (p.walk) {
+    animCam = null;
+    // Datang dari luar: mulai di teras lalu masuk lewat pintu.
+    walk.enter(p, { from: walk.active ? null : WALK_START, instant: instant || reduceMotion.matches, blocks: collectBlocks() });
+    setWalking(true);
+    markActiveView();
+    return;
+  }
+  const { pos: endPos, target: endTgt } = fitPreset(p);
   if (instant) {
     camera.position.copy(endPos);
-    controls.target.set(...p.target);
+    controls.target.copy(endTgt);
     controls.update();
     animCam = null;
   } else {
@@ -2070,12 +2198,18 @@ function setCameraPreset(name, instant = false) {
       startPos: camera.position.clone(),
       endPos,
       startTgt: controls.target.clone(),
-      endTgt: new THREE.Vector3(...p.target),
+      endTgt,
       t: 0,
     };
   }
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.preset === name);
+  markActiveView();
+}
+
+function markActiveView() {
+  document.querySelectorAll("#views [data-preset]").forEach((btn) => {
+    const on = btn.dataset.preset === currentPresetName;
+    btn.setAttribute("aria-pressed", String(on));
+    if (on) btn.parentNode.scrollLeft = btn.offsetLeft - (btn.parentNode.clientWidth - btn.offsetWidth) / 2;
   });
 }
 
@@ -2098,29 +2232,48 @@ function setLayerState(canopyVis, gateVis, tableVis, dimsVis, carVis = true) {
   syncDimGroups();
 }
 
-function renderSpecSheet(mode) {
-  const spec = WORK_SPECS[mode] || WORK_SPECS.all;
-  const badgeEl = document.getElementById("mode-badge-text");
-  if (badgeEl) badgeEl.textContent = spec.badge;
-  const titleEl = document.getElementById("spec-title");
-  if (titleEl) titleEl.textContent = spec.title;
-  const bodyEl = document.getElementById("spec-list");
-  if (bodyEl) {
-    bodyEl.innerHTML = spec.rows
-      .map(([k, v]) => `<div class="spec-item"><span class="spec-k">${k}</span><span class="spec-v">${v}</span></div>`)
-      .join("");
-  }
-  document.querySelectorAll("[data-work-mode]").forEach((el) => {
-    el.classList.toggle("active", el.dataset.workMode === mode);
+function renderMode(mode) {
+  const spec = WORK_SPECS[mode];
+  const home = document.body.classList.contains("home-open");
+  document.body.dataset.mode = mode;
+  document.getElementById("page-title").textContent = home ? "Rumah D-05, 5 × 12 m" : spec.name;
+  document.getElementById("spec").innerHTML = spec.rows
+    .map(([k, v, note]) => `<div class="spec-row"><dt>${k}</dt><dd>${v}${note ? `<small>${note}</small>` : ""}</dd></div>`)
+    .join("");
+  document.querySelector(".panel").scrollTop = 0;
+  document.querySelectorAll(".jobs [data-work-mode]").forEach((el) => {
+    if (el.dataset.workMode === mode) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
   });
-  const ctxRow = document.getElementById("ctx-actions");
-  if (ctxRow) ctxRow.dataset.mode = mode;
+  document.getElementById("views").innerHTML = [...MODE_VIEWS[mode], ...HOUSE_VIEWS]
+    .map(([id, label]) => `<button type="button" data-preset="${id}">${label}</button>`)
+    .join("");
+  markActiveView();
   renderShareSheet();
+}
+
+function showHome(instant = false) {
+  closeSheets();
+  setStageMax(false);
+  document.body.classList.add("home-open");
+  currentWorkMode = "all";
+  doorTarget = 0;
+  setLayerState(true, true, true, false, true);
+  renderMode("all");
+  syncSize();
+  setCameraPreset("iso", instant);
 }
 
 function setWorkMode(mode, instant = false, syncUrl = true) {
   if (!WORK_SPECS[mode]) mode = "all";
+  const fromHome = document.body.classList.contains("home-open");
   currentWorkMode = mode;
+  doorTarget = mode === "living" ? 1 : 0;
+  if (instant) doorT = doorTarget;
+  document.body.classList.remove("home-open");
+  closeSheets();
+  renderMode(mode);
+  syncSize();
 
   if (mode === "wall") {
     // Tembok Depan ONLY: hide canopy, gate, outdoor table & car so walls & dimensions are 100% clean
@@ -2138,20 +2291,21 @@ function setWorkMode(mode, instant = false, syncUrl = true) {
     // Kanopi Alderon ONLY: show canopy + gate + table + S-Presso under canopy, show ONLY canopy dims
     setLayerState(true, true, true, true, true);
     setCameraPreset("canopy_top", instant);
+  } else if (mode === "living") {
+    // Ruang tamu: semua tampil, garis ukur mati dulu supaya desainnya bersih
+    setLayerState(true, true, true, false, true);
+    furnitureGroup.visible = true;
+    document.getElementById("chk-furn").checked = true;
+    setCameraPreset("live_door", instant);
   } else {
     // Rumah Lengkap: show everything cleanly including S-Presso (toggleable in Lapisan) with ZERO dimension lines!
     setLayerState(true, true, true, false, true);
     setCameraPreset("iso", instant);
   }
-  renderSpecSheet(mode);
-  if (syncUrl) updateBrowserUrl(mode);
-  const home = document.getElementById("home-screen");
-  if (home) home.classList.add("hidden");
-  document.body.classList.remove("home-open");
-  syncSize();
+  if (syncUrl) updateBrowserUrl(mode, fromHome);
 }
 
-const MOOD_LABELS = { day: "☀ Siang", sunset: "🌇 Sore", night: "🌙 Malam" };
+const MOOD_LABELS = { day: "Siang", sunset: "Sore", night: "Malam" };
 const MOOD_ORDER = ["day", "sunset", "night"];
 let currentMood = "day";
 
@@ -2228,14 +2382,11 @@ function setMood(mood) {
     porchPointLight.intensity = 0.10;
   }
   syncCarMood(mood);
-  const singleBtn = document.getElementById("btn-mood");
-  if (singleBtn) {
-    singleBtn.dataset.mood = mood;
-    singleBtn.textContent = MOOD_LABELS[mood] || "☀ Siang";
-  }
-  document.querySelectorAll("[data-mood-btn]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.moodBtn === mood);
-  });
+  livingRoom.setMood(mood);
+  const btn = document.getElementById("btn-mood");
+  btn.querySelector("use").setAttribute("href", `#i-${mood}`);
+  btn.querySelector("span").textContent = MOOD_LABELS[mood];
+  btn.setAttribute("aria-label", `Waktu: ${MOOD_LABELS[mood]}. Ketuk untuk ganti`);
 }
 
 // Wire UI buttons & checkboxes
@@ -2243,19 +2394,19 @@ document.querySelectorAll("[data-work-mode]").forEach((btn) => {
   btn.addEventListener("click", () => setWorkMode(btn.dataset.workMode, false, true));
 });
 document.querySelectorAll("[data-card-copy]").forEach((btn) => {
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    copyModeLink(btn.dataset.cardCopy);
-  });
+  btn.addEventListener("click", () => copyModeLink(btn.dataset.cardCopy));
 });
 document.getElementById("btn-home")?.addEventListener("click", () => {
-  const home = document.getElementById("home-screen");
-  if (home) home.classList.remove("hidden");
-  document.body.classList.add("home-open");
-  closeSheets();
+  if (window.history.state?.fromHome) {
+    window.history.back();
+    return;
+  }
+  try { window.history.replaceState(null, "", window.location.pathname); } catch (_) {}
+  showHome();
 });
-document.querySelectorAll("[data-preset]").forEach((btn) => {
-  btn.addEventListener("click", () => setCameraPreset(btn.dataset.preset, false));
+document.getElementById("views")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-preset]");
+  if (btn) setCameraPreset(btn.dataset.preset, false);
 });
 document.getElementById("chk-canopy")?.addEventListener("change", (e) => {
   canopyGroup.visible = e.target.checked;
@@ -2283,23 +2434,15 @@ document.getElementById("btn-mood")?.addEventListener("click", () => {
   const next = MOOD_ORDER[(MOOD_ORDER.indexOf(currentMood) + 1) % MOOD_ORDER.length];
   setMood(next);
 });
-document.querySelectorAll("[data-mood-btn]").forEach((btn) => {
-  btn.addEventListener("click", () => setMood(btn.dataset.moodBtn));
-});
-
 const gateBtn  = document.getElementById("btn-gate");
 const swingBtn = document.getElementById("btn-swing");
 function updateGateBtnLabels() {
   const fullOpen = slideTargetT > 0.5;
   const doorOpen = swingTargetT > 0.5;
-  if (gateBtn) {
-    gateBtn.textContent = fullOpen ? "🚗 Tutup Semua" : "🚗 Buka Penuh";
-    gateBtn.classList.toggle("active", fullOpen);
-  }
-  if (swingBtn) {
-    swingBtn.textContent = doorOpen && !fullOpen ? "🚪 Tutup Pintu" : "🚪 Pintu Kecil";
-    swingBtn.classList.toggle("active", doorOpen && !fullOpen);
-  }
+  gateBtn.textContent = fullOpen ? "Tutup semua" : "Buka semua";
+  gateBtn.setAttribute("aria-pressed", String(fullOpen));
+  swingBtn.textContent = doorOpen && !fullOpen ? "Tutup pintu kecil" : "Buka pintu kecil";
+  swingBtn.setAttribute("aria-pressed", String(doorOpen && !fullOpen));
 }
 gateBtn?.addEventListener("click", () => {
   const next = slideTargetT > 0.5 ? 0 : 1;
@@ -2317,57 +2460,42 @@ swingBtn?.addEventListener("click", () => {
   updateGateBtnLabels();
 });
 
-// Bottom Sheets (Spec Tukang + Lapisan + Share Link) & Native Fullscreen + HUD Hide
-const layerBtn   = document.getElementById("btn-layers");
-const layerSheet = document.getElementById("layer-sheet");
-const specBtn    = document.getElementById("btn-spec");
-const specSheet  = document.getElementById("spec-sheet");
-const shareBtn   = document.getElementById("btn-share");
-const shareSheet = document.getElementById("share-sheet");
-
-function closeSheets() {
-  layerSheet?.classList.remove("open");
-  layerBtn?.classList.remove("active");
-  specSheet?.classList.remove("open");
-  specBtn?.classList.remove("active");
-  shareSheet?.classList.remove("open");
-  shareBtn?.classList.remove("active");
+// Lembar Lapisan & Kirim: satu yang terbuka, Esc menutup, fokus kembali ke tombol pembuka.
+const SHEETS = [["btn-layers", "layer-sheet"], ["btn-share", "share-sheet"]].map(([b, s]) => ({
+  btn: document.getElementById(b),
+  sheet: document.getElementById(s),
+}));
+function toggleSheet(target, open) {
+  SHEETS.forEach(({ btn, sheet }) => {
+    const on = sheet === target && open;
+    if (!on && sheet.contains(document.activeElement)) btn.focus({ preventScroll: true });
+    sheet.classList.toggle("open", on);
+    btn.setAttribute("aria-expanded", String(on));
+    if (on) {
+      if (sheet.id === "share-sheet") renderShareSheet();
+      sheet.scrollTop = 0;
+      sheet.querySelector("[data-close-sheet]").focus({ preventScroll: true });
+    }
+  });
 }
-layerBtn?.addEventListener("click", () => {
-  const open = !layerSheet?.classList.contains("open");
-  closeSheets();
-  if (open) {
-    layerSheet?.classList.add("open");
-    layerBtn.classList.add("active");
-  }
+function closeSheets() {
+  toggleSheet(null, false);
+}
+SHEETS.forEach(({ btn, sheet }) => {
+  btn.addEventListener("click", () => toggleSheet(sheet, !sheet.classList.contains("open")));
 });
-specBtn?.addEventListener("click", () => {
-  const open = !specSheet?.classList.contains("open");
-  closeSheets();
-  if (open) {
-    specSheet?.classList.add("open");
-    specBtn.classList.add("active");
-  }
+document.querySelectorAll("[data-close-sheet]").forEach((btn) => btn.addEventListener("click", closeSheets));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
+renderer.domElement.addEventListener("pointerdown", () => {
+  if (document.getElementById("share-sheet").classList.contains("open")) closeSheets();
 });
-shareBtn?.addEventListener("click", () => {
-  const open = !shareSheet?.classList.contains("open");
-  closeSheets();
-  if (open) {
-    renderShareSheet();
-    shareSheet?.classList.add("open");
-    shareBtn.classList.add("active");
-  }
-});
-document.getElementById("btn-close-layers")?.addEventListener("click", closeSheets);
-document.getElementById("btn-close-spec")?.addEventListener("click", closeSheets);
-document.getElementById("btn-close-share")?.addEventListener("click", closeSheets);
 document.getElementById("btn-copy-current")?.addEventListener("click", () => copyModeLink(currentWorkMode));
 document.getElementById("btn-native-share")?.addEventListener("click", () => {
   if (typeof navigator.share === "function") {
     const spec = WORK_SPECS[currentWorkMode];
     navigator.share({
-      title: spec?.title || "Patokan Tukang 3D",
-      text: `Patokan Tukang 3D — ${spec?.shortName || "Rumah 5x12 m"}`,
+      title: `Patokan Tukang: ${spec.name}`,
+      text: `Ukuran ${spec.name}, Rumah D-05`,
       url: buildShareUrl(currentWorkMode),
     }).catch(() => {});
   }
@@ -2380,48 +2508,52 @@ document.getElementById("btn-reset-cam")?.addEventListener("click", () => {
   closeSheets();
 });
 
-const hudToggleBtn = document.getElementById("btn-hud");
-hudToggleBtn?.addEventListener("click", () => {
-  const hidden = document.body.classList.toggle("hud-hidden");
-  hudToggleBtn.setAttribute("aria-pressed", String(hidden));
-  hudToggleBtn.textContent = hidden ? "👁 UI" : "👁";
-  if (hidden) closeSheets();
-});
-
-// Real Browser Fullscreen API Toggle (with graceful fallback)
-const fsBtn = document.getElementById("btn-fs");
-function updateFsIcon() {
-  if (!fsBtn) return;
-  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-  fsBtn.textContent = isFs ? "🗗" : "⛶";
-  fsBtn.classList.toggle("active", isFs);
-}
-fsBtn?.addEventListener("click", () => {
-  const docEl = document.documentElement;
-  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+// Perbesar: sembunyikan panel, plus layar penuh bila browser mendukung (Safari iPhone tidak).
+const maxBtn = document.getElementById("btn-max");
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function setStageMax(on) {
+  document.body.classList.toggle("stage-max", on);
+  maxBtn.setAttribute("aria-pressed", String(on));
+  maxBtn.querySelector("use").setAttribute("href", on ? "#i-min" : "#i-max");
+  maxBtn.querySelector("span").textContent = on ? "Perkecil" : "Perbesar";
   try {
-    if (!isFs) {
-      const fn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
-      if (fn) fn.call(docEl).catch?.(() => {});
-    } else {
-      const fn = document.exitFullscreen || document.webkitExitFullscreen;
-      if (fn) fn.call(document).catch?.(() => {});
+    if (on && !isFullscreen()) {
+      const el = document.documentElement;
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+    } else if (!on && isFullscreen()) {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
     }
   } catch (_) {}
+}
+maxBtn.addEventListener("click", () => {
+  closeSheets();
+  setStageMax(!document.body.classList.contains("stage-max"));
 });
-document.addEventListener("fullscreenchange", () => { updateFsIcon(); setTimeout(syncSize, 120); });
-document.addEventListener("webkitfullscreenchange", () => { updateFsIcon(); setTimeout(syncSize, 120); });
-window.addEventListener("hashchange", () => {
+["fullscreenchange", "webkitfullscreenchange"].forEach((ev) =>
+  document.addEventListener(ev, () => {
+    if (!isFullscreen()) setStageMax(false);
+    setTimeout(syncSize, 120);
+  })
+);
+// Tombol tahan Maju/Mundur
+document.querySelectorAll("[data-walk]").forEach((btn) => {
+  const set = (v) => (e) => { e.preventDefault(); walk.pad.f = v; };
+  btn.addEventListener("pointerdown", set(Number(btn.dataset.walk)));
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, set(0)));
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  btn.addEventListener("keydown", (e) => { if (e.code === "Enter" || e.code === "Space") set(Number(btn.dataset.walk))(e); });
+  btn.addEventListener("keyup", set(0));
+  btn.addEventListener("blur", set(0));
+});
+window.addEventListener("popstate", () => {
   const m = getModeFromUrl();
-  if (m && m !== currentWorkMode) setWorkMode(m, false, false);
+  if (!m) showHome();
+  else if (m !== currentWorkMode || document.body.classList.contains("home-open")) setWorkMode(m, false, false);
 });
 
 // Expose deterministic helper for headless QA screenshot capture
 window.setViewForCapture = (preset, opts = {}) => {
-  if (opts.homeVisible !== undefined) {
-    document.getElementById("home-screen")?.classList.toggle("hidden", !opts.homeVisible);
-    document.body.classList.toggle("home-open", !!opts.homeVisible);
-  }
+  if (opts.homeVisible) showHome(true);
   if (opts.workMode) {
     setWorkMode(opts.workMode, true, false);
   }
@@ -2446,28 +2578,8 @@ window.setViewForCapture = (preset, opts = {}) => {
   }
   syncDimGroups();
   if (opts.mood) setMood(opts.mood);
-  if (opts.specOpen !== undefined) {
-    closeSheets();
-    if (opts.specOpen) {
-      specSheet?.classList.add("open");
-      specBtn?.classList.add("active");
-    }
-  }
-  if (opts.shareOpen !== undefined) {
-    closeSheets();
-    if (opts.shareOpen) {
-      renderShareSheet();
-      shareSheet?.classList.add("open");
-      shareBtn?.classList.add("active");
-    }
-  }
-  if (opts.layersOpen !== undefined) {
-    closeSheets();
-    if (opts.layersOpen) {
-      layerSheet?.classList.add("open");
-      layerBtn?.classList.add("active");
-    }
-  }
+  if (opts.shareOpen !== undefined) toggleSheet(document.getElementById("share-sheet"), opts.shareOpen);
+  if (opts.layersOpen !== undefined) toggleSheet(document.getElementById("layer-sheet"), opts.layersOpen);
   if (opts.gateOpen !== undefined || opts.swingOpen !== undefined) {
     slideTargetT = opts.gateOpen ? 1 : 0;
     swingTargetT = (opts.swingOpen !== undefined ? opts.swingOpen : opts.gateOpen) ? 1 : 0;
@@ -2477,21 +2589,29 @@ window.setViewForCapture = (preset, opts = {}) => {
   syncSize();
 };
 
-// Handle resize cleanly + natural FOV with portrait distance framing!
-let lastAspect = 0;
+// Ukuran area 3D berubah: bingkai ulang, kecuali pengguna sudah memutar kamera sendiri.
+let lastW = 0, lastH = 0;
 function syncSize() {
   const { w, h } = getSize();
-  const aspect = w / h;
-  camera.aspect = aspect;
-  camera.fov = aspect < 0.85 ? 44 : 40;
-  camera.updateProjectionMatrix();
-  const dpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5);
-  renderer.setPixelRatio(dpr);
+  applyFov();
+  renderer.setPixelRatio(getRenderDpr(w, h));
   renderer.setSize(w, h, false);
-  if (lastAspect === 0 || Math.abs(lastAspect - aspect) > 0.25) {
-    lastAspect = aspect;
-    setCameraPreset(currentPresetName, true);
+  if (w !== lastW || h !== lastH) {
+    lastW = w;
+    lastH = h;
+    if (!userMovedCam && !walk.active) {
+      const { pos, target } = fitPreset(PRESETS[currentPresetName]);
+      if (animCam) {
+        animCam.endPos = pos;
+        animCam.endTgt = target;
+      } else {
+        camera.position.copy(pos);
+        controls.target.copy(target);
+        controls.update();
+      }
+    }
   }
+  layoutLabels();
   renderer.render(scene, camera);
 }
 if (typeof ResizeObserver !== "undefined") {
@@ -2505,18 +2625,16 @@ requestAnimationFrame(syncSize);
 setTimeout(syncSize, 180);
 setTimeout(syncSize, 600);
 
-// Startup: jump straight to deep-linked mode (?mode=tembok / #mode=meja) OR show Home Chooser over clean Full House!
+// Mulai dari link langsung (?mode=tembok / #mode=meja), atau dari daftar pekerjaan.
 const initialUrlMode = getModeFromUrl();
 setMood("day");
-if (initialUrlMode) {
-  setWorkMode(initialUrlMode, true, false);
-} else {
-  currentWorkMode = "all";
-  setLayerState(true, true, true, false, true);
-  renderSpecSheet("all");
-  setCameraPreset("iso", true);
+if (initialUrlMode) setWorkMode(initialUrlMode, true, false);
+else showHome(true);
+// Label digambar di canvas, jadi gambar ulang setelah font siap.
+document.fonts?.load('600 50px "Barlow Semi Condensed"', "0123456789").then(() => {
+  dimLabels.forEach(drawLabel);
   syncSize();
-}
+}).catch(() => {});
 loadSPressoGLB();
 
 function startLoop() {
@@ -2524,19 +2642,23 @@ function startLoop() {
   rafId = requestAnimationFrame(animate);
 }
 
-function animate() {
+let lastFrame = 0;
+function animate(now) {
+  // Durasi animasi mengikuti waktu, bukan jumlah frame, supaya sama cepat di HP yang lambat.
+  const dt = Math.min(100, Math.max(0, now - lastFrame));
+  lastFrame = now;
   rafId = null;
   if (contextLost || document.hidden) return;
   rafId = requestAnimationFrame(animate);
   if (animCam) {
-    animCam.t = Math.min(1, animCam.t + 0.06);
+    animCam.t = Math.min(1, animCam.t + dt / 320);
     const e = animCam.t * animCam.t * (3 - 2 * animCam.t);
     camera.position.lerpVectors(animCam.startPos, animCam.endPos, e);
     controls.target.lerpVectors(animCam.startTgt, animCam.endTgt, e);
     if (animCam.t >= 1) animCam = null;
   }
   if (Math.abs(slideOpenT - slideTargetT) > 0.001 || Math.abs(swingOpenT - swingTargetT) > 0.001) {
-    const stepS = 0.026, stepW = 0.036;
+    const stepS = dt / 640, stepW = dt / 460;
     const ns = slideOpenT < slideTargetT
       ? Math.min(slideTargetT, slideOpenT + stepS)
       : Math.max(slideTargetT, slideOpenT - stepS);
@@ -2545,8 +2667,17 @@ function animate() {
       : Math.max(swingTargetT, swingOpenT - stepW);
     applyGateState(ns, nw);
   }
-  controls.update();
+  // Pintu terbuka menutupi TV dari sofa: tutup selama duduk, buka lagi begitu berdiri.
+  if (currentWorkMode === "living") doorTarget = currentPresetName === "live_tv" && walk.active && walk.pose.eye < 1.4 ? 0 : 1;
+  if (doorT !== doorTarget) {
+    doorT = doorT < doorTarget ? Math.min(doorTarget, doorT + dt / 700) : Math.max(doorTarget, doorT - dt / 700);
+  }
+  frontDoor.rotation.y = -1.45 * doorT * (2 - doorT);
+  if (walk.active) walk.tick(dt);
+  else controls.update();
+  layoutLabels();
   renderer.render(scene, camera);
 }
 startLoop();
 window.__HOUSE_READY__ = true;
+window.__walk = walk; // untuk QA

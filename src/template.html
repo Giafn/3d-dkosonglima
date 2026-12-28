@@ -2,994 +2,339 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
   <title>Patokan Tukang 3D — Rumah D-05 (5 × 12 m)</title>
+  <link rel="preload" href="fonts/barlow-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    @font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
+
+    /* Warna diambil dari meteran tukang: kertas putih, tinta hitam, pita kuning. */
+    :root {
+      color-scheme: light;
+      --paper: #ffffff;
+      --ink: #17181a;
+      --soft: #595c60;
+      --line: #ddddda;
+      --press: #f1f1ee;
+      --tape: #ffd21f;
+      --cond: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+    * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
-      padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0b1324;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      font: 500 16px/1.4 "Barlow", system-ui, sans-serif;
       overscroll-behavior: none;
-      user-select: none;
-      -webkit-user-select: none;
     }
+    h1, h2, dl, dd, ul { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+    svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; stroke-linejoin: miter; }
 
-    /* Flow guard ensures non-zero height inside auto-height iframes without overflowing shorter screens */
-    .flow-guard {
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      min-height: 460px;
-      pointer-events: none;
-    }
+    /* Menjaga tinggi halaman di dalam iframe yang tingginya otomatis. */
+    .flow-guard { height: 100vh; height: 100dvh; min-height: 460px; pointer-events: none; }
 
-    /* True Edge-to-Edge Fullscreen Responsive Container */
-    .app-root {
+    /* ---------- Kerangka HP: model di atas, ukuran di bawah, navigasi di jempol ---------- */
+    .app {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #dbeafe;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+      grid-template-areas: "bar" "stage" "views" "panel" "jobs";
+      padding-left: var(--safe-l);
+      padding-right: var(--safe-r);
     }
 
-    #viewport {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      touch-action: none;
-      cursor: grab;
+    .bar {
+      grid-area: bar;
+      display: flex;
+      align-items: center;
+      min-height: 52px;
+      padding-top: var(--safe-t);
+      border-bottom: 1px solid var(--line);
     }
+    .bar h1 { flex: 1; padding-left: 16px; font-size: 19px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar button { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 16px; font-weight: 600; }
+    #btn-home { padding-right: 4px; }
+    #btn-home + h1 { padding-left: 8px; }
+    body.home-open #btn-home { display: none; }
+    body.home-open #btn-home + h1 { padding-left: 16px; }
+
+    .stage { grid-area: stage; position: relative; overflow: hidden; background: #dbeafe; }
+    #viewport { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
     #viewport:active { cursor: grabbing; }
 
-    /* High-contrast dark slate surfaces (NO backdrop-filter -> 100% Android WebGL safe!) */
-    .panel {
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      box-shadow: 0 8px 26px rgba(2, 6, 23, 0.36);
+    .tools { position: absolute; top: 10px; right: 10px; display: flex; background: var(--paper); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
+    .tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; height: 52px; font: 600 12px/1.2 var(--cond); }
+    .tools button + button { border-left: 1px solid var(--line); }
+    .tools button[aria-expanded="true"] { background: var(--tape); }
+    body.home-open .tools { display: none; }
+
+    .gate-acts { position: absolute; left: 10px; bottom: 10px; display: none; gap: 8px; }
+    .gate-acts button { min-height: 44px; padding: 0 14px; background: var(--paper); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); font: 600 15px/1 var(--cond); }
+    .gate-acts button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+    body[data-mode="gate"]:not(.home-open) .gate-acts, body[data-mode="all"]:not(.home-open) .gate-acts { display: flex; }
+
+    /* Jalan kaki di dalam rumah */
+    .walk-pad, .walk-hint { display: none; position: absolute; bottom: 10px; }
+    body.walking .walk-pad { display: flex; right: 10px; background: var(--paper); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
+    .walk-pad button { display: grid; justify-items: center; align-content: center; width: 64px; height: 56px; font: 600 12px/1.2 var(--cond); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .walk-pad button + button { border-left: 1px solid var(--line); }
+    .walk-pad button:active { background: var(--tape); }
+    body.walking:not(.walked) .walk-hint { display: block; left: 10px; max-width: calc(100% - 160px); margin: 0; padding: 8px 12px; background: var(--ink); color: var(--paper); border-radius: 4px; font-size: 14px; line-height: 1.35; pointer-events: none; }
+    .mouse-hint { display: none; }
+
+    /* Pita meteran: garis 1 cm dan 5 cm, sekaligus tempat memilih sudut pandang. */
+    .views { grid-area: views; background: var(--tape); }
+    .views::before {
+      content: "";
+      display: block;
+      height: 9px;
+      background:
+        repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px 50px) 0 0 / 100% 9px no-repeat,
+        repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10px) 0 0 / 100% 5px no-repeat;
+    }
+    #views { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+    #views::-webkit-scrollbar { display: none; }
+    #views button { flex: none; height: 44px; padding: 0 11px; font: 600 16px/1 var(--cond); white-space: nowrap; }
+    #views button[aria-pressed="true"] { box-shadow: inset 0 -4px var(--ink); }
+    body.home-open #views { display: none; }
+
+    .panel { grid-area: panel; overflow-y: auto; overscroll-behavior: contain; }
+    body:not(.home-open) .panel { height: 34vh; height: 34dvh; }
+    body.home-open .panel { max-height: 58vh; max-height: 58dvh; padding-bottom: var(--safe-b); }
+    body.home-open #spec, body:not(.home-open) #home-screen { display: none; }
+
+    /* Daftar pekerjaan */
+    #home-screen p { margin: 0; padding: 12px 16px 8px; color: var(--soft); }
+    .job { display: flex; border-top: 1px solid var(--line); }
+    .job > button:first-child { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0 8px 16px; text-align: left; }
+    .job b { display: block; font-size: 17px; font-weight: 600; line-height: 1.25; }
+    .job span { display: block; color: var(--soft); font-size: 15px; line-height: 1.3; }
+    .job > button:last-child { flex: none; display: grid; place-items: center; width: 56px; color: var(--soft); }
+    .job svg.i { width: 28px; height: 28px; }
+    .job > button:last-child svg.i { width: 22px; height: 22px; }
+
+    /* Daftar ukuran */
+    .spec-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    .spec-row dt { color: var(--soft); font-size: 15px; line-height: 1.35; padding-top: 2px; }
+    .spec-row dd { font-size: 18px; font-weight: 600; line-height: 1.25; }
+    .spec-row small { display: block; margin-top: 2px; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--soft); }
+
+    .jobs { grid-area: jobs; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
+    .jobs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 58px; font: 600 13px/1.2 var(--cond); color: var(--soft); }
+    .jobs button[aria-current="page"] { color: var(--ink); box-shadow: inset 0 4px var(--tape); }
+    body.home-open .jobs { display: none; }
+
+    /* ---------- Lembar geser: lapisan & kirim ---------- */
+    .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: none; max-height: 62%; overflow-y: auto; overscroll-behavior: contain; background: var(--paper); border-top: 6px solid var(--tape); padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); box-shadow: 0 -4px 18px rgba(0, 0, 0, .2); }
+    .sheet.open { display: block; }
+    .sheet header { display: flex; align-items: center; padding-left: 16px; }
+    .sheet h2 { flex: 1; font-size: 19px; font-weight: 600; }
+    .sheet header button { min-width: 52px; height: 52px; display: grid; place-items: center; padding: 0 12px; font-weight: 600; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; border-top: 1px solid var(--line); cursor: pointer; }
+    .toggle small { display: none; font-size: 14px; color: var(--soft); }
+    .toggle.dim-disabled { cursor: default; color: var(--soft); }
+    .toggle.dim-disabled small { display: block; }
+    .toggle input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; margin: 0; border: 2px solid var(--ink); border-radius: 13px; background: radial-gradient(circle at 11px 50%, var(--ink) 7px, transparent 7.5px); cursor: inherit; }
+    .toggle input:checked { background: radial-gradient(circle at 31px 50%, var(--ink) 7px, transparent 7.5px) var(--tape); }
+    .toggle input:disabled { opacity: .35; }
+    .toggle input:focus-visible { outline-offset: 2px; }
+
+    .share-now { padding: 0 16px 16px; }
+    .share-now input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #8a8d91; border-radius: 4px; background: var(--paper); color: var(--ink); font: 500 16px "Barlow", sans-serif; }
+    .share-now div { display: flex; gap: 8px; margin-top: 8px; }
+    .share-now button { flex: 1; min-height: 48px; border: 2px solid var(--ink); border-radius: 4px; font-weight: 600; }
+    #btn-copy-current { background: var(--ink); color: var(--paper); }
+    #share-sheet li button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 16px; border-top: 1px solid var(--line); text-align: left; }
+    #share-sheet li span { font-weight: 600; }
+
+    #copy-toast { position: fixed; left: 50%; top: calc(64px + var(--safe-t)); z-index: 9; padding: 10px 16px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 600; white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity .15s; }
+    #copy-toast.show { opacity: 1; }
+
+    #webgl-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: var(--paper); }
+    #webgl-overlay[hidden] { display: none; }
+    #webgl-overlay button { min-height: 48px; padding: 0 20px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 600; }
+
+    /* Model diperbesar: hanya sudut pandang dan alat yang tersisa. */
+    body.stage-max .bar, body.stage-max .panel, body.stage-max .jobs { display: none; }
+    body.stage-max .views { padding-bottom: var(--safe-b); }
+    body.stage-max .tools { top: calc(10px + var(--safe-t)); }
+
+    @media (hover: hover) {
+      .bar button:hover, .tools button:hover, .job > button:hover, .jobs button:hover, .toggle:hover, .sheet header button:hover, #share-sheet li button:hover { background-color: var(--press); }
+      .jobs button:hover { color: var(--ink); }
+      .tools button[aria-expanded="true"]:hover { background-color: var(--tape); }
     }
 
-    /* ======================================================================
-       HOME SCREEN (HALAMAN UTAMA PATOKAN TUKANG — 5 MODE TERPISAH)
-       ====================================================================== */
-    #home-screen {
-      position: absolute;
-      inset: 0;
-      z-index: 50;
-      background: rgba(9, 14, 28, 0.90);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: max(14px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
-      overflow-y: auto;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-    }
-    #home-screen.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .home-box {
-      width: 100%;
-      max-width: 680px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin: auto;
-    }
-    .home-header {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-    }
-    .home-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(37, 99, 235, 0.22);
-      border: 1px solid rgba(96, 165, 250, 0.45);
-      color: #93c5fd;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .home-title {
-      margin: 0;
-      font-size: clamp(19px, 4.8vw, 25px);
-      font-weight: 800;
-      color: #f8fafc;
-      line-height: 1.2;
-    }
-    .home-sub {
-      margin: 0;
-      font-size: 12.5px;
-      color: #cbd5e1;
-      max-width: 470px;
-      line-height: 1.42;
-    }
-
-    .mode-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 9px;
-    }
-    @media (min-width: 580px) {
-      .mode-grid { grid-template-columns: 1fr 1fr; gap: 11px; }
-      .mode-card.span-full { grid-column: 1 / -1; }
-    }
-
-    .mode-card {
-      position: relative;
-      text-align: left;
-      border-radius: 15px;
-      padding: 12px 13px;
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: #f8fafc;
-      cursor: pointer;
-      display: flex;
-      align-items: flex-start;
-      gap: 11px;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
-    }
-    .mode-card:hover, .mode-card:active {
-      border-color: #38bdf8;
-      background: rgba(30, 41, 59, 0.98);
-      transform: translateY(-1px);
-    }
-    .mode-card.primary-card {
-      border-color: rgba(56, 189, 248, 0.42);
-    }
-    .mode-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: rgba(37, 99, 235, 0.20);
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
-    }
-    .mode-info {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-      flex: 1;
-    }
-    .mode-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .mode-name {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #f8fafc;
-    }
-    .card-copy-btn {
-      flex-shrink: 0;
-      border: 1px solid rgba(96, 165, 250, 0.40);
-      background: rgba(30, 58, 138, 0.38);
-      color: #bfdbfe;
-      border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 10.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      white-space: nowrap;
-    }
-    .card-copy-btn:hover, .card-copy-btn:active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #60a5fa;
-    }
-    .mode-desc {
-      font-size: 11.8px;
-      color: #94a3b8;
-      line-height: 1.38;
-    }
-    .mode-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 3px;
-    }
-    .mode-tag {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(51, 65, 85, 0.85);
-      color: #e2e8f0;
-    }
-    .mode-tag.amber {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fcd34d;
-    }
-
-    /* ======================================================================
-       TOP FLOATING BAR
-       ====================================================================== */
-    .hud-top {
-      position: absolute;
-      top: max(10px, env(safe-area-inset-top));
-      left: 8px;
-      right: 8px;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 5px;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .hud-top > * { pointer-events: auto; }
-
-    .top-left, .top-right {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      min-width: 0;
-    }
-    .top-right { padding-right: 40px; } /* space for always-visible eye button */
-
-    .menu-btn {
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 999px;
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .mode-pill {
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 999px;
-      color: #e2e8f0;
-      font-size: 12px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .mood-seg {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px;
-      border-radius: 999px;
-      gap: 1px;
-    }
-    .mood-seg button {
-      border: none;
-      background: transparent;
-      color: #cbd5e1;
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      font-size: 13px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .mood-seg button.active {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .icon-pill-btn {
-      height: 36px;
-      min-width: 36px;
-      padding: 0 8px;
-      border-radius: 999px;
-      color: #f8fafc;
-      font-size: 14px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .icon-pill-btn.active {
-      background: #2563eb;
-      border-color: rgba(96, 165, 250, 0.7);
-    }
-
-    .hud-eye-btn {
-      position: absolute;
-      top: max(10px, env(safe-area-inset-top));
-      right: 8px;
-      z-index: 30;
-      height: 36px;
-      min-width: 36px;
-      padding: 0 9px;
-      border-radius: 999px;
-      color: #f8fafc;
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-
-    @media (max-width: 410px) {
-      .menu-btn, .mode-pill, .icon-pill-btn, .hud-eye-btn { height: 34px; font-size: 11px; }
-      .menu-btn { padding: 0 8px; }
-      .mode-pill { padding: 0 8px; }
-      .icon-pill-btn, .hud-eye-btn { min-width: 34px; padding: 0 7px; font-size: 13px; }
-      .mood-seg button { width: 27px; height: 28px; font-size: 12px; }
-      .top-right { padding-right: 38px; gap: 4px; }
-      .top-left { gap: 4px; }
-    }
-
-    /* ======================================================================
-       BOTTOM THUMB DOCK & RESPONSIVE SHEETS
-       ====================================================================== */
-    .hud-bottom {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: max(10px, env(safe-area-inset-bottom));
-      width: calc(100% - 16px);
-      max-width: 480px;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .hud-bottom > * { pointer-events: auto; }
-
-    /* Sheets (Spec Tukang, Share Link & Lapisan) */
-    .sheet {
-      border-radius: 18px;
-      padding: 12px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 54vh;
-      max-height: 54dvh;
-      overflow-y: auto;
-    }
-    .sheet.open { display: flex; }
-
-    /* Floating overlays on mobile above bottom dock; right sidebar on desktop */
-    #spec-sheet, #share-sheet {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 104px);
-      width: calc(100% - 16px);
-      max-width: 480px;
-      z-index: 26;
-    }
-    @media (min-width: 900px) {
-      #spec-sheet, #share-sheet {
-        position: fixed;
-        left: auto;
-        transform: none;
-        right: 14px;
-        top: 60px;
-        bottom: 14px;
-        width: 350px;
-        max-height: none;
-        z-index: 26;
+    /* ---------- Laptop & HP rebah: panel di kiri, model memenuhi sisanya ---------- */
+    @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+      .app {
+        --side: clamp(300px, 29vw, 400px);
+        grid-template-columns: var(--side) minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "bar stage" "jobs stage" "panel stage" "panel views";
       }
+      .tools { flex-direction: column; }
+      .tools button + button { border-left: 0; border-top: 1px solid var(--line); }
+      .bar, .panel, .jobs { border-right: 1px solid var(--line); }
+      .jobs { border-top: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+      .jobs button[aria-current="page"] { box-shadow: inset 0 -4px var(--tape); }
+      body:not(.home-open) .panel, body.home-open .panel { height: auto; max-height: none; }
+      body.home-open .panel { grid-row: 2 / -1; }
+      .views { padding-bottom: var(--safe-b); }
+      .sheet { right: auto; width: calc(var(--side) + var(--safe-l)); max-height: 100%; box-shadow: 4px 0 18px rgba(0, 0, 0, .16); }
+      body.stage-max .app { grid-template-columns: 0 minmax(0, 1fr); }
     }
-
-    .sheet-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #f8fafc;
-      flex-shrink: 0;
+    @media (min-width: 900px) and (min-height: 501px) {
+      .bar, .bar button { min-height: 64px; }
+      .bar h1 { font-size: 22px; }
+      .jobs button { height: 66px; }
+      .job > button:first-child { min-height: 76px; }
+      .tools { top: 16px; right: 16px; }
+      .gate-acts { left: 16px; bottom: 16px; }
+      #views { padding: 0 12px; }
+      .walk-pad { bottom: 16px; }
+      body.walking .walk-pad { right: 16px; }
     }
-    .sheet-head-actions { display: flex; align-items: center; gap: 6px; }
-    .mini-btn {
-      border: 1px solid rgba(148, 163, 184, 0.30);
-      background: rgba(51, 65, 85, 0.92);
-      color: #f1f5f9;
-      border-radius: 10px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+    @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+      .mouse-hint { display: block; position: absolute; top: 16px; left: 16px; max-width: calc(100% - 120px); padding: 8px 12px; background: var(--paper); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); font: 600 14px/1.3 var(--cond); pointer-events: none; }
+      body.walking .mouse-hint.orbit, body:not(.walking) .mouse-hint.foot { display: none; }
+      body.walking:not(.walked) .walk-hint { display: none; }
     }
-
-    /* Spec List Styling */
-    .spec-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    @media (max-height: 500px) {
+      .tools button { height: 48px; }
+      .jobs button { height: 48px; }
     }
-    .spec-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: rgba(30, 41, 59, 0.90);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-    }
-    .spec-k {
-      font-size: 11px;
-      font-weight: 700;
-      color: #38bdf8;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
-    .spec-v {
-      font-size: 12.5px;
-      color: #f1f5f9;
-      line-height: 1.38;
-    }
-
-    /* Share Link Sheet Styling */
-    .share-current-box {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      padding: 10px;
-      border-radius: 12px;
-      background: rgba(30, 41, 59, 0.94);
-      border: 1px solid rgba(56, 189, 248, 0.36);
-    }
-    .share-lbl {
-      font-size: 11px;
-      font-weight: 700;
-      color: #93c5fd;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-    .share-url-input {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid rgba(148, 163, 184, 0.30);
-      background: rgba(2, 6, 23, 0.72);
-      color: #e2e8f0;
-      font-size: 11.5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      user-select: all;
-      -webkit-user-select: all;
-      outline: none;
-    }
-    .share-btn-row {
-      display: flex;
-      gap: 6px;
-    }
-    .share-primary-btn {
-      flex: 1;
-      min-height: 38px;
-      border-radius: 10px;
-      border: 1px solid rgba(96, 165, 250, 0.65);
-      background: #2563eb;
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-    .share-sec-btn {
-      min-height: 38px;
-      padding: 0 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.32);
-      background: rgba(51, 65, 85, 0.94);
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-    .share-all-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .share-mode-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 11px;
-      background: rgba(30, 41, 59, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #f8fafc;
-      cursor: pointer;
-      text-align: left;
-    }
-    .share-mode-row.active-mode {
-      border-color: rgba(56, 189, 248, 0.65);
-      background: rgba(30, 58, 138, 0.35);
-    }
-    .share-mode-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      min-width: 0;
-    }
-    .share-mode-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
-    .share-mode-slug { font-size: 11px; color: #93c5fd; font-family: ui-monospace, monospace; }
-    .share-copy-pill {
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: rgba(51, 65, 85, 0.95);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: #f1f5f9;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    /* Layer Grid */
-    .layer-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .layer-chip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 42px;
-      padding: 7px 11px;
-      border-radius: 12px;
-      background: rgba(30, 41, 59, 0.95);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      font-size: 12px;
-      font-weight: 500;
-      color: #e2e8f0;
-      cursor: pointer;
-    }
-    .layer-chip.dim-disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .layer-chip input {
-      width: 18px;
-      height: 18px;
-      accent-color: #3b82f6;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .sheet-tip {
-      text-align: center;
-      font-size: 11px;
-      color: #94a3b8;
-    }
-
-    /* Main Thumb Control Dock */
-    .dock-card {
-      border-radius: 18px;
-      padding: 7px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    /* Context-aware Action Row */
-    .ctx-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .act-btn {
-      flex: 1 1 0;
-      min-height: 40px;
-      padding: 0 8px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.26);
-      background: rgba(30, 41, 59, 0.92);
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .act-btn.compact { flex: 0 0 auto; padding: 0 11px; }
-    .act-btn.active {
-      background: #2563eb;
-      border-color: rgba(96, 165, 250, 0.7);
-      color: #ffffff;
-    }
-    .act-btn.amber-btn {
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-    }
-    .act-btn.amber-btn.active {
-      background: #d97706;
-      border-color: #fbbf24;
-      color: #ffffff;
-    }
-
-    /* Mode-based contextual button visibility */
-    .ctx-row [data-only] { display: none; }
-    .ctx-row[data-mode="wall"]   [data-only~="wall"]   { display: inline-flex; }
-    .ctx-row[data-mode="table"]  [data-only~="table"]  { display: inline-flex; }
-    .ctx-row[data-mode="gate"]   [data-only~="gate"]   { display: inline-flex; }
-    .ctx-row[data-mode="canopy"] [data-only~="canopy"] { display: inline-flex; }
-    .ctx-row[data-mode="all"]    [data-only~="all"]    { display: inline-flex; }
-
-    .cam-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      background: rgba(2, 6, 23, 0.55);
-      padding: 3px;
-      border-radius: 13px;
-    }
-    .cam-row button {
-      min-height: 36px;
-      border: none;
-      border-radius: 10px;
-      background: transparent;
-      color: #cbd5e1;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 0 4px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .cam-row button.active {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    /* Copy Confirmation Toast */
-    #copy-toast {
-      position: fixed;
-      top: max(56px, calc(env(safe-area-inset-top) + 48px));
-      left: 50%;
-      transform: translate(-50%, -8px);
-      z-index: 80;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.96);
-      color: #022c22;
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.40);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      white-space: nowrap;
-    }
-    #copy-toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-
-    /* Compact Landscape Phone Adaptation */
-    @media (max-height: 480px) {
-      .home-box { gap: 7px; }
-      .home-sub { display: none; }
-      .home-title { font-size: 17px; }
-      .mode-card { padding: 8px 10px; gap: 8px; }
-      .mode-icon { width: 34px; height: 34px; font-size: 17px; }
-      .mode-name { font-size: 13px; }
-      .mode-desc { font-size: 11px; line-height: 1.28; }
-      .dock-card { padding: 5px; gap: 4px; }
-      .act-btn { min-height: 34px; font-size: 11px; }
-      .cam-row button { min-height: 30px; font-size: 11px; }
-      #spec-sheet, #share-sheet { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 86px); max-height: 62dvh; }
-    }
-
-    body.hud-hidden .hud-top,
-    body.hud-hidden .hud-bottom,
-    body.hud-hidden #spec-sheet,
-    body.hud-hidden #share-sheet,
-    body.home-open .hud-top,
-    body.home-open .hud-bottom,
-    body.home-open .hud-eye-btn {
-      opacity: 0;
-      pointer-events: none;
-    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
-<body class="home-open">
+<body class="home-open" data-mode="all">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" /></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M7 11H5v9h14v-9h-2" /></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 4h11v12M4 8h11v12H4z" /></symbol>
+    <symbol id="i-day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" /></symbol>
+    <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M3 17h18M7 20.5h10M7.5 17a4.5 4.5 0 0 1 9 0M12 7v2M4.9 10l1.3 1.3M19.1 10l-1.3 1.3" /></symbol>
+    <symbol id="i-night" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 4 9 4.5-9 4.5-9-4.5zM3.5 13l8.5 4.25L20.5 13M3.5 17l8.5 4.25L20.5 17" /></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></symbol>
+    <symbol id="i-wall" viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M3 15h18M9 7v4M15 7v4M6 11v4M12 11v4M18 11v4M9 15v4M15 15v4" /></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 10h18v2.5H3zM5.5 12.5V20M18.5 12.5V20M10 10V6h4v4M14 7h2v2h-2" /></symbol>
+    <symbol id="i-gate" viewBox="0 0 24 24"><path d="M3 6h11v12H3zM16 6h5v12h-5zM3 10h11M3 14h11M16 10h5M16 14h5M2 20.5h20" /></symbol>
+    <symbol id="i-canopy" viewBox="0 0 24 24"><path d="M2.5 5 21.5 8.5V11L2.5 7.5zM5 8v12M19 10.5V20M2.5 20h19" /></symbol>
+    <symbol id="i-living" viewBox="0 0 24 24"><path d="M5 11V6h14v5M2.5 11H6v4h12v-4h3.5v7.5h-19zM5 18.5V21M19 18.5V21M12 6v9" /></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" /></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></symbol>
+    <symbol id="i-all" viewBox="0 0 24 24"><path d="M4 20V9.5L14.5 4 20 8v12zM8 20v-7h4v7M15 13h2.5v3.5H15z" /></symbol>
+  </svg>
+
   <div class="flow-guard"></div>
-  <div class="app-root">
-    <div id="viewport"></div>
-    <div id="copy-toast" role="status" aria-live="polite">✓ Link disalin!</div>
-
-    <!-- HALAMAN UTAMA: PILIH PEKERJAAN TUKANG (5 MODE TERPISAH + LINK PER MODE) -->
-    <section id="home-screen" aria-label="Pilih Patokan Tukang">
-      <div class="home-box">
-        <div class="home-header">
-          <span class="home-kicker">📐 Patokan Tukang · Skala 1:1 Meter</span>
-          <h1 class="home-title">Rumah D-05 · 5 × 12 m</h1>
-          <p class="home-sub">Pilih bagian pekerjaan untuk melihat model 3D dengan garis ukuran khusus bagian tersebut, atau salin link langsung per mode untuk dikirim ke tukang.</p>
-        </div>
-
-        <div class="mode-grid">
-          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="wall">
-            <div class="mode-icon">🧱</div>
-            <div class="mode-info">
-              <div class="mode-top-row">
-                <div class="mode-name">1. Tembok Depan</div>
-                <button type="button" class="card-copy-btn" data-card-copy="wall" title="Salin link mode Tembok">🔗 Link</button>
-              </div>
-              <div class="mode-desc">Tembok keliling 1 m polos (tanpa meja/pagar/kanopi), tali air depan &amp; pilar taupe 50 cm.</div>
-              <div class="mode-tags">
-                <span class="mode-tag amber">T 1,00 m · Tebal 12 cm</span>
-                <span class="mode-tag">2,35 m + 2,65 m</span>
-              </div>
-            </div>
-          </div>
-
-          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="table">
-            <div class="mode-icon">☕</div>
-            <div class="mode-info">
-              <div class="mode-top-row">
-                <div class="mode-name">2. Meja Outdoor</div>
-                <button type="button" class="card-copy-btn" data-card-copy="table" title="Salin link mode Meja Outdoor">🔗 Link</button>
-              </div>
-              <div class="mode-desc">Meja beton kotak nempel tembok kiri + 2 kursi cafe &amp; pot sudut di atas batu split.</div>
-              <div class="mode-tags">
-                <span class="mode-tag amber">132 × 66 cm · T 72 cm</span>
-                <span class="mode-tag">Cor 7,5 cm</span>
-              </div>
-            </div>
-          </div>
-
-          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="gate">
-            <div class="mode-icon">🚪</div>
-            <div class="mode-info">
-              <div class="mode-top-row">
-                <div class="mode-name">3. Pagar Depan</div>
-                <button type="button" class="card-copy-btn" data-card-copy="gate" title="Salin link mode Pagar">🔗 Link</button>
-              </div>
-              <div class="mode-desc">Sliding 1 rel tunggal di depan + 1 pintu swing buka ke depan, lengkap simulasi buka/tutup.</div>
-              <div class="mode-tags">
-                <span class="mode-tag amber">T 1,20 m · Rel 3,50 m</span>
-                <span class="mode-tag">1,66 m + 0,86 m</span>
-              </div>
-            </div>
-          </div>
-
-          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="canopy">
-            <div class="mode-icon">☂</div>
-            <div class="mode-info">
-              <div class="mode-top-row">
-                <div class="mode-name">4. Kanopi Alderon RS</div>
-                <button type="button" class="card-copy-btn" data-card-copy="canopy" title="Salin link mode Kanopi">🔗 Link</button>
-              </div>
-              <div class="mode-desc">Alderon RS putih 1 lapis tanpa plafon/gypsum, rangka hollow hitam ekspos &amp; titik lampu.</div>
-              <div class="mode-tags">
-                <span class="mode-tag amber">4,92 × 4,58 m</span>
-                <span class="mode-tag">3,05 → 2,66 m</span>
-              </div>
-            </div>
-          </div>
-
-          <div role="button" tabindex="0" class="mode-card span-full" data-work-mode="all">
-            <div class="mode-icon">🏠</div>
-            <div class="mode-info">
-              <div class="mode-top-row">
-                <div class="mode-name">5. Lihat Rumah Lengkap (Tanpa Garis Ukur)</div>
-                <button type="button" class="card-copy-btn" data-card-copy="all" title="Salin link Rumah Lengkap">🔗 Link</button>
-              </div>
-              <div class="mode-desc">Tampilan visual bersih seluruh rumah 5 × 12 m (tembok, meja outdoor, pagar, kanopi, interior, denah &amp; bagian belakang).</div>
-              <div class="mode-tags">
-                <span class="mode-tag">Bersih Tanpa Garis Ukur</span>
-                <span class="mode-tag">Siang · Sore · Malam</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TOP FLOATING BAR -->
-    <header class="hud-top">
-      <div class="top-left">
-        <button type="button" id="btn-home" class="menu-btn panel" title="Pilih Pekerjaan">☰ Menu</button>
-        <div class="mode-pill panel">
-          <span id="mode-badge-text">🏠 Lengkap</span>
-        </div>
-      </div>
-      <div class="top-right">
-        <div class="mood-seg panel" role="group" aria-label="Pencahayaan">
-          <button type="button" data-mood-btn="day" class="active" title="Siang" aria-label="Siang">☀</button>
-          <button type="button" data-mood-btn="sunset" title="Sore" aria-label="Sore">🌇</button>
-          <button type="button" data-mood-btn="night" title="Malam" aria-label="Malam">🌙</button>
-        </div>
-        <button type="button" id="btn-share" class="icon-pill-btn panel" title="Bagikan Link Mode" aria-label="Bagikan Link Mode">🔗</button>
-        <button type="button" id="btn-fs" class="icon-pill-btn panel" title="Layar Penuh" aria-label="Layar Penuh">⛶</button>
-      </div>
+  <div class="app">
+    <header class="bar">
+      <button type="button" id="btn-home" aria-label="Kembali ke daftar pekerjaan"><svg class="i"><use href="#i-back" /></svg></button>
+      <h1 id="page-title">Rumah D-05, 5 × 12 m</h1>
+      <button type="button" id="btn-share" aria-expanded="false" aria-controls="share-sheet"><svg class="i"><use href="#i-share" /></svg>Kirim</button>
     </header>
 
-    <!-- ALWAYS-VISIBLE EYE TOGGLE -->
-    <button type="button" id="btn-hud" class="hud-eye-btn panel" aria-label="Sembunyikan/Tampilkan UI" aria-pressed="false">👁</button>
+    <main class="stage">
+      <div id="viewport"></div>
+      <div class="tools">
+        <button type="button" id="btn-mood"><svg class="i"><use href="#i-day" /></svg><span>Siang</span></button>
+        <button type="button" id="btn-layers" aria-expanded="false" aria-controls="layer-sheet"><svg class="i"><use href="#i-layers" /></svg><span>Lapisan</span></button>
+        <button type="button" id="btn-max" aria-pressed="false"><svg class="i"><use href="#i-max" /></svg><span>Perbesar</span></button>
+      </div>
+      <div class="gate-acts">
+        <button type="button" id="btn-swing" aria-pressed="false">Buka pintu kecil</button>
+        <button type="button" id="btn-gate" aria-pressed="false">Buka semua</button>
+      </div>
+      <div class="mouse-hint orbit">Tarik: putar · Klik kanan + tarik: geser · Scroll: zoom</div>
+      <div class="mouse-hint foot">Tarik: menoleh · Klik lantai atau W A S D: jalan</div>
+      <p class="walk-hint">Geser untuk menoleh. Ketuk lantai untuk jalan ke sana.</p>
+      <div class="walk-pad">
+        <button type="button" data-walk="-1"><svg class="i"><use href="#i-down" /></svg>Mundur</button>
+        <button type="button" data-walk="1"><svg class="i"><use href="#i-up" /></svg>Maju</button>
+      </div>
+    </main>
 
-    <!-- SPEC TUKANG SHEET -->
-    <aside id="spec-sheet" class="sheet panel" aria-label="Spesifikasi Tukang">
-      <div class="sheet-head">
-        <span id="spec-title">Patokan Tukang</span>
-        <button type="button" id="btn-close-spec" class="mini-btn" aria-label="Tutup">✕</button>
-      </div>
-      <div id="spec-list" class="spec-list"></div>
-    </aside>
+    <div class="views"><div id="views" role="group" aria-label="Sudut pandang"></div></div>
 
-    <!-- SHAREABLE LINK SHEET PER MODE -->
-    <aside id="share-sheet" class="sheet panel" aria-label="Bagikan Link per Mode">
-      <div class="sheet-head">
-        <span>🔗 Shareable Link per Mode</span>
-        <button type="button" id="btn-close-share" class="mini-btn" aria-label="Tutup">✕</button>
+    <section class="panel" aria-label="Pekerjaan dan ukuran">
+      <div id="home-screen">
+        <p>Pilih pekerjaan untuk melihat ukurannya.</p>
+        <ul>
+          <li class="job"><button type="button" data-work-mode="wall"><svg class="i"><use href="#i-wall" /></svg><div><b>Tembok depan</b><span>Tinggi 1,00 m, tebal 12 cm</span></div></button><button type="button" data-card-copy="wall" aria-label="Salin link Tembok depan"><svg class="i"><use href="#i-link" /></svg></button></li>
+          <li class="job"><button type="button" data-work-mode="table"><svg class="i"><use href="#i-table" /></svg><div><b>Meja outdoor</b><span>132 × 66 cm, tinggi 72 cm</span></div></button><button type="button" data-card-copy="table" aria-label="Salin link Meja outdoor"><svg class="i"><use href="#i-link" /></svg></button></li>
+          <li class="job"><button type="button" data-work-mode="gate"><svg class="i"><use href="#i-gate" /></svg><div><b>Pagar depan</b><span>Tinggi 1,20 m, rel 3,50 m</span></div></button><button type="button" data-card-copy="gate" aria-label="Salin link Pagar depan"><svg class="i"><use href="#i-link" /></svg></button></li>
+          <li class="job"><button type="button" data-work-mode="canopy"><svg class="i"><use href="#i-canopy" /></svg><div><b>Kanopi Alderon RS</b><span>4,92 × 4,58 m, tinggi 3,05 ke 2,66 m</span></div></button><button type="button" data-card-copy="canopy" aria-label="Salin link Kanopi Alderon RS"><svg class="i"><use href="#i-link" /></svg></button></li>
+          <li class="job"><button type="button" data-work-mode="living"><svg class="i"><use href="#i-living" /></svg><div><b>Ruang tamu</b><span>Masuk dan jalan di dalam, 2,50 × 3,67 m</span></div></button><button type="button" data-card-copy="living" aria-label="Salin link Ruang tamu"><svg class="i"><use href="#i-link" /></svg></button></li>
+          <li class="job"><button type="button" data-work-mode="all"><svg class="i"><use href="#i-all" /></svg><div><b>Rumah lengkap</b><span>Semua bagian, tanpa garis ukur</span></div></button><button type="button" data-card-copy="all" aria-label="Salin link Rumah lengkap"><svg class="i"><use href="#i-link" /></svg></button></li>
+        </ul>
       </div>
-      <div class="share-current-box">
-        <span class="share-lbl">Mode Aktif: <strong id="share-current-label">Rumah Lengkap</strong></span>
-        <input id="share-current-url" class="share-url-input" type="text" readonly aria-label="Link mode aktif" />
-        <div class="share-btn-row">
-          <button type="button" id="btn-copy-current" class="share-primary-btn">📋 Salin Link Ini</button>
-          <button type="button" id="btn-native-share" class="share-sec-btn" style="display:none">📤 Bagikan</button>
-        </div>
-      </div>
-      <div class="share-lbl" style="margin-top:2px">Semua Link Langsung (1-Klik Salin)</div>
-      <div class="share-all-list">
-        <button type="button" class="share-mode-row" data-copy-mode="wall">
-          <span class="share-mode-meta">
-            <span class="share-mode-title">🧱 1. Tembok Depan</span>
-            <span class="share-mode-slug" data-share-preview="wall">#mode=tembok</span>
-          </span>
-          <span class="share-copy-pill">Salin</span>
-        </button>
-        <button type="button" class="share-mode-row" data-copy-mode="table">
-          <span class="share-mode-meta">
-            <span class="share-mode-title">☕ 2. Meja Outdoor</span>
-            <span class="share-mode-slug" data-share-preview="table">#mode=meja</span>
-          </span>
-          <span class="share-copy-pill">Salin</span>
-        </button>
-        <button type="button" class="share-mode-row" data-copy-mode="gate">
-          <span class="share-mode-meta">
-            <span class="share-mode-title">🚪 3. Pagar Depan</span>
-            <span class="share-mode-slug" data-share-preview="gate">#mode=pagar</span>
-          </span>
-          <span class="share-copy-pill">Salin</span>
-        </button>
-        <button type="button" class="share-mode-row" data-copy-mode="canopy">
-          <span class="share-mode-meta">
-            <span class="share-mode-title">☂ 4. Kanopi Alderon RS</span>
-            <span class="share-mode-slug" data-share-preview="canopy">#mode=kanopi</span>
-          </span>
-          <span class="share-copy-pill">Salin</span>
-        </button>
-        <button type="button" class="share-mode-row" data-copy-mode="all">
-          <span class="share-mode-meta">
-            <span class="share-mode-title">🏠 5. Rumah Lengkap</span>
-            <span class="share-mode-slug" data-share-preview="all">#mode=lengkap</span>
-          </span>
-          <span class="share-copy-pill">Salin</span>
-        </button>
-      </div>
-    </aside>
+      <dl id="spec"></dl>
+    </section>
 
-    <!-- BOTTOM THUMB-ZONE DOCK -->
-    <nav class="hud-bottom" aria-label="Kontrol 3D">
-      <!-- Collapsible Layer Sheet -->
-      <div id="layer-sheet" class="sheet panel">
-        <div class="sheet-head">
-          <span>Lapisan &amp; Tampilan</span>
-          <div class="sheet-head-actions">
-            <button type="button" id="btn-reset-cam" class="mini-btn">↺ Reset</button>
-            <button type="button" id="btn-close-layers" class="mini-btn" aria-label="Tutup">✕</button>
-          </div>
-        </div>
-        <div class="layer-grid">
-          <label class="layer-chip">
-            <span>Meja Outdoor</span>
-            <input id="chk-table" type="checkbox" checked />
-          </label>
-          <label class="layer-chip">
-            <span>Pagar Depan</span>
-            <input id="chk-gate" type="checkbox" checked />
-          </label>
-          <label class="layer-chip">
-            <span>Kanopi Alderon</span>
-            <input id="chk-canopy" type="checkbox" checked />
-          </label>
-          <label id="row-chk-dims" class="layer-chip">
-            <span>Garis Ukuran</span>
-            <input id="chk-dims" type="checkbox" />
-          </label>
-          <label class="layer-chip">
-            <span>🚗 Mobil S-Presso</span>
-            <input id="chk-car" type="checkbox" checked />
-          </label>
-          <label class="layer-chip">
-            <span>Perabot &amp; Orang</span>
-            <input id="chk-furn" type="checkbox" checked />
-          </label>
-        </div>
-        <div class="sheet-tip">Garis ukuran otomatis mengikuti lapisan yang aktif (mati di Rumah Lengkap)</div>
-      </div>
-
-      <!-- Dock Card -->
-      <div class="dock-card panel">
-        <div id="ctx-actions" class="ctx-row" data-mode="all">
-          <!-- Wall mode quick angles -->
-          <button type="button" class="act-btn" data-only="wall" data-preset="wall_front">📐 Tampak Depan</button>
-          <button type="button" class="act-btn" data-only="wall" data-preset="wall_side">📐 Samping 4,6m</button>
-          <!-- Table mode quick angles -->
-          <button type="button" class="act-btn" data-only="table" data-preset="table_iso">☕ 3/4 Meja</button>
-          <button type="button" class="act-btn" data-only="table" data-preset="table_side">📐 Samping Meja</button>
-          <!-- Gate & All mode gate controls -->
-          <button type="button" id="btn-swing" class="act-btn" data-only="gate all">🚪 Pintu Kecil</button>
-          <button type="button" id="btn-gate" class="act-btn" data-only="gate all">🚗 Buka Penuh</button>
-          <!-- Canopy mode quick angles -->
-          <button type="button" class="act-btn" data-only="canopy" data-preset="canopy_top">⬆ Atas Kanopi</button>
-          <button type="button" class="act-btn" data-only="canopy" data-preset="canopy_under">⬇ Bawah Rangka</button>
-          <!-- Always available Spec & Layers -->
-          <button type="button" id="btn-spec" class="act-btn compact amber-btn">📋 Spec</button>
-          <button type="button" id="btn-layers" class="act-btn compact" aria-label="Lapisan">⚙</button>
-        </div>
-
-        <div class="cam-row" role="group" aria-label="Sudut Kamera">
-          <button type="button" data-preset="front">Depan</button>
-          <button type="button" data-preset="iso" class="active">Iso</button>
-          <button type="button" data-preset="cutaway">Interior</button>
-          <button type="button" data-preset="top">Denah</button>
-          <button type="button" data-preset="back">Belakang</button>
-        </div>
-      </div>
+    <nav class="jobs" aria-label="Pekerjaan">
+      <button type="button" data-work-mode="wall"><svg class="i"><use href="#i-wall" /></svg>Tembok</button>
+      <button type="button" data-work-mode="table"><svg class="i"><use href="#i-table" /></svg>Meja</button>
+      <button type="button" data-work-mode="gate"><svg class="i"><use href="#i-gate" /></svg>Pagar</button>
+      <button type="button" data-work-mode="canopy"><svg class="i"><use href="#i-canopy" /></svg>Kanopi</button>
+      <button type="button" data-work-mode="living"><svg class="i"><use href="#i-living" /></svg>R. tamu</button>
+      <button type="button" data-work-mode="all"><svg class="i"><use href="#i-all" /></svg>Lengkap</button>
     </nav>
+
+    <aside id="layer-sheet" class="sheet" aria-label="Lapisan">
+      <header><h2>Lapisan</h2><button type="button" id="btn-reset-cam">Reset</button><button type="button" data-close-sheet aria-label="Tutup"><svg class="i"><use href="#i-close" /></svg></button></header>
+      <label id="row-chk-dims" class="toggle"><span>Garis ukuran<small>Pilih satu pekerjaan dulu</small></span><input id="chk-dims" type="checkbox" /></label>
+      <label class="toggle"><span>Meja outdoor</span><input id="chk-table" type="checkbox" checked /></label>
+      <label class="toggle"><span>Pagar depan</span><input id="chk-gate" type="checkbox" checked /></label>
+      <label class="toggle"><span>Kanopi Alderon</span><input id="chk-canopy" type="checkbox" checked /></label>
+      <label class="toggle"><span>Mobil S-Presso</span><input id="chk-car" type="checkbox" checked /></label>
+      <label class="toggle"><span>Perabot dan orang</span><input id="chk-furn" type="checkbox" checked /></label>
+    </aside>
+
+    <aside id="share-sheet" class="sheet" aria-label="Kirim link">
+      <header><h2>Kirim <span id="share-current-label">Rumah lengkap</span></h2><button type="button" data-close-sheet aria-label="Tutup"><svg class="i"><use href="#i-close" /></svg></button></header>
+      <div class="share-now">
+        <input id="share-current-url" type="text" readonly aria-label="Link yang dikirim" />
+        <div><button type="button" id="btn-copy-current">Salin link</button><button type="button" id="btn-native-share" hidden>Kirim lewat…</button></div>
+      </div>
+      <ul>
+        <li><button type="button" data-copy-mode="wall">Tembok depan<span>Salin</span></button></li>
+        <li><button type="button" data-copy-mode="table">Meja outdoor<span>Salin</span></button></li>
+        <li><button type="button" data-copy-mode="gate">Pagar depan<span>Salin</span></button></li>
+        <li><button type="button" data-copy-mode="canopy">Kanopi Alderon RS<span>Salin</span></button></li>
+        <li><button type="button" data-copy-mode="living">Ruang tamu<span>Salin</span></button></li>
+        <li><button type="button" data-copy-mode="all">Rumah lengkap<span>Salin</span></button></li>
+      </ul>
+    </aside>
+
+    <div id="copy-toast" role="status" aria-live="polite"></div>
   </div>
 
   <script>
     window.addEventListener("error", function (ev) {
       var vp = document.getElementById("viewport");
-      if (vp && !vp.querySelector("canvas")) {
-        vp.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f8fafc;background:#0f172a;font-size:13px;">Gagal memuat 3D: ' + String(ev.message || ev.error || "Error") + '</div>';
+      if (vp && !vp.querySelector("canvas") && !document.getElementById("webgl-overlay")) {
+        var el = document.createElement("div");
+        el.id = "webgl-overlay";
+        el.textContent = "Gagal memuat 3D: " + String(ev.message || ev.error || "Error");
+        vp.appendChild(el);
       }
     });
   </script>

@@ -15,6 +15,7 @@ const tpl = fs.readFileSync(path.join(root, "src/template.html"), "utf8");
 const bundle = fs.readFileSync(tmpOut, "utf8");
 fs.unlinkSync(tmpOut);
 
-const html = tpl.replace("<!-- BUNDLE_SCRIPT -->", `<script>\n${bundle}\n</script>`);
+// Pakai fungsi: sebagai string, pola "$`" atau "$&" di dalam bundle akan ikut diganti dan merusak skrip.
+const html = tpl.replace("<!-- BUNDLE_SCRIPT -->", () => `<script>\n${bundle}\n</script>`);
 fs.writeFileSync(path.join(root, "index.html"), html);
 console.log(`Built index.html (${(html.length / 1024).toFixed(1)} KB)`);
