@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Patokan Tukang 3D — Rumah D-05 (5 × 12 m)</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1324;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Flow guard ensures non-zero height inside auto-height iframes without overflowing shorter screens */
+    .flow-guard {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 460px;
+      pointer-events: none;
+    }
+
+    /* True Edge-to-Edge Fullscreen Responsive Container */
+    .app-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dbeafe;
+    }
+
+    #viewport {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    /* High-contrast dark slate surfaces (NO backdrop-filter -> 100% Android WebGL safe!) */
+    .panel {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 8px 26px rgba(2, 6, 23, 0.36);
+    }
+
+    /* ======================================================================
+       HOME SCREEN (HALAMAN UTAMA PATOKAN TUKANG — 5 MODE TERPISAH)
+       ====================================================================== */
+    #home-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(9, 14, 28, 0.90);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    #home-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .home-box {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: auto;
+    }
+    .home-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .home-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.22);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .home-title {
+      margin: 0;
+      font-size: clamp(19px, 4.8vw, 25px);
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.2;
+    }
+    .home-sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      max-width: 470px;
+      line-height: 1.42;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    @media (min-width: 580px) {
+      .mode-grid { grid-template-columns: 1fr 1fr; gap: 11px; }
+      .mode-card.span-full { grid-column: 1 / -1; }
+    }
+
+    .mode-card {
+      position: relative;
+      text-align: left;
+      border-radius: 15px;
+      padding: 12px 13px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+    .mode-card:hover, .mode-card:active {
+      border-color: #38bdf8;
+      background: rgba(30, 41, 59, 0.98);
+      transform: translateY(-1px);
+    }
+    .mode-card.primary-card {
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+    .mode-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.20);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .mode-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+    .mode-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mode-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .card-copy-btn {
+      flex-shrink: 0;
+      border: 1px solid rgba(96, 165, 250, 0.40);
+      background: rgba(30, 58, 138, 0.38);
+      color: #bfdbfe;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .card-copy-btn:hover, .card-copy-btn:active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+    .mode-desc {
+      font-size: 11.8px;
+      color: #94a3b8;
+      line-height: 1.38;
+    }
+    .mode-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 3px;
+    }
+    .mode-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(51, 65, 85, 0.85);
+      color: #e2e8f0;
+    }
+    .mode-tag.amber {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    /* ======================================================================
+       TOP FLOATING BAR
+       ====================================================================== */
+    .hud-top {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: 8px;
+      right: 8px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .hud-top > * { pointer-events: auto; }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .top-right { padding-right: 40px; } /* space for always-visible eye button */
+
+    .menu-btn {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mode-pill {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mood-seg {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      gap: 1px;
+    }
+    .mood-seg button {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mood-seg button.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .icon-pill-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 8px;
+      border-radius: 999px;
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-pill-btn.active {
+      background: #2563eb;
+      border-color: rgba(96, 165, 250, 0.7);
+    }
+
+    .hud-eye-btn {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      right: 8px;
+      z-index: 30;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 9px;
+      border-radius: 999px;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 410px) {
+      .menu-btn, .mode-pill, .icon-pill-btn, .hud-eye-btn { height: 34px; font-size: 11px; }
+      .menu-btn { padding: 0 8px; }
+      .mode-pill { padding: 0 8px; }
+      .icon-pill-btn, .hud-eye-btn { min-width: 34px; padding: 0 7px; font-size: 13px; }
+      .mood-seg button { width: 27px; height: 28px; font-size: 12px; }
+      .top-right { padding-right: 38px; gap: 4px; }
+      .top-left { gap: 4px; }
+    }
+
+    /* ======================================================================
+       BOTTOM THUMB DOCK & RESPONSIVE SHEETS
+       ====================================================================== */
+    .hud-bottom {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: calc(100% - 16px);
+      max-width: 480px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .hud-bottom > * { pointer-events: auto; }
+
+    /* Sheets (Spec Tukang, Share Link & Lapisan) */
+    .sheet {
+      border-radius: 18px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 54vh;
+      max-height: 54dvh;
+      overflow-y: auto;
+    }
+    .sheet.open { display: flex; }
+
+    /* Floating overlays on mobile above bottom dock; right sidebar on desktop */
+    #spec-sheet, #share-sheet {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 104px);
+      width: calc(100% - 16px);
+      max-width: 480px;
+      z-index: 26;
+    }
+    @media (min-width: 900px) {
+      #spec-sheet, #share-sheet {
+        position: fixed;
+        left: auto;
+        transform: none;
+        right: 14px;
+        top: 60px;
+        bottom: 14px;
+        width: 350px;
+        max-height: none;
+        z-index: 26;
+      }
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      flex-shrink: 0;
+    }
+    .sheet-head-actions { display: flex; align-items: center; gap: 6px; }
+    .mini-btn {
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      background: rgba(51, 65, 85, 0.92);
+      color: #f1f5f9;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Spec List Styling */
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.90);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .spec-k {
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .spec-v {
+      font-size: 12.5px;
+      color: #f1f5f9;
+      line-height: 1.38;
+    }
+
+    /* Share Link Sheet Styling */
+    .share-current-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+    }
+    .share-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .share-url-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.30);
+      background: rgba(2, 6, 23, 0.72);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: all;
+      -webkit-user-select: all;
+      outline: none;
+    }
+    .share-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+    .share-primary-btn {
+      flex: 1;
+      min-height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(96, 165, 250, 0.65);
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .share-sec-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(51, 65, 85, 0.94);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .share-all-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .share-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+    }
+    .share-mode-row.active-mode {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(30, 58, 138, 0.35);
+    }
+    .share-mode-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .share-mode-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
+    .share-mode-slug { font-size: 11px; color: #93c5fd; font-family: ui-monospace, monospace; }
+    .share-copy-pill {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(51, 65, 85, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f1f5f9;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Layer Grid */
+    .layer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .layer-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 42px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-size: 12px;
+      font-weight: 500;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .layer-chip.dim-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .layer-chip input {
+      width: 18px;
+      height: 18px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .sheet-tip {
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* Main Thumb Control Dock */
+    .dock-card {
+      border-radius: 18px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Context-aware Action Row */
+    .ctx-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .act-btn {
+      flex: 1 1 0;
+      min-height: 40px;
+      padding: 0 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(30, 41, 59, 0.92);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .act-btn.compact { flex: 0 0 auto; padding: 0 11px; }
+    .act-btn.active {
+      background: #2563eb;
+      border-color: rgba(96, 165, 250, 0.7);
+      color: #ffffff;
+    }
+    .act-btn.amber-btn {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .act-btn.amber-btn.active {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+
+    /* Mode-based contextual button visibility */
+    .ctx-row [data-only] { display: none; }
+    .ctx-row[data-mode="wall"]   [data-only~="wall"]   { display: inline-flex; }
+    .ctx-row[data-mode="table"]  [data-only~="table"]  { display: inline-flex; }
+    .ctx-row[data-mode="gate"]   [data-only~="gate"]   { display: inline-flex; }
+    .ctx-row[data-mode="canopy"] [data-only~="canopy"] { display: inline-flex; }
+    .ctx-row[data-mode="all"]    [data-only~="all"]    { display: inline-flex; }
+
+    .cam-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: rgba(2, 6, 23, 0.55);
+      padding: 3px;
+      border-radius: 13px;
+    }
+    .cam-row button {
+      min-height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cam-row button.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    /* Copy Confirmation Toast */
+    #copy-toast {
+      position: fixed;
+      top: max(56px, calc(env(safe-area-inset-top) + 48px));
+      left: 50%;
+      transform: translate(-50%, -8px);
+      z-index: 80;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.96);
+      color: #022c22;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.40);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+    #copy-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Compact Landscape Phone Adaptation */
+    @media (max-height: 480px) {
+      .home-box { gap: 7px; }
+      .home-sub { display: none; }
+      .home-title { font-size: 17px; }
+      .mode-card { padding: 8px 10px; gap: 8px; }
+      .mode-icon { width: 34px; height: 34px; font-size: 17px; }
+      .mode-name { font-size: 13px; }
+      .mode-desc { font-size: 11px; line-height: 1.28; }
+      .dock-card { padding: 5px; gap: 4px; }
+      .act-btn { min-height: 34px; font-size: 11px; }
+      .cam-row button { min-height: 30px; font-size: 11px; }
+      #spec-sheet, #share-sheet { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 86px); max-height: 62dvh; }
+    }
+
+    body.hud-hidden .hud-top,
+    body.hud-hidden .hud-bottom,
+    body.hud-hidden #spec-sheet,
+    body.hud-hidden #share-sheet,
+    body.home-open .hud-top,
+    body.home-open .hud-bottom,
+    body.home-open .hud-eye-btn {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="home-open">
+  <div class="flow-guard"></div>
+  <div class="app-root">
+    <div id="viewport"></div>
+    <div id="copy-toast" role="status" aria-live="polite">✓ Link disalin!</div>
+
+    <!-- HALAMAN UTAMA: PILIH PEKERJAAN TUKANG (5 MODE TERPISAH + LINK PER MODE) -->
+    <section id="home-screen" aria-label="Pilih Patokan Tukang">
+      <div class="home-box">
+        <div class="home-header">
+          <span class="home-kicker">📐 Patokan Tukang · Skala 1:1 Meter</span>
+          <h1 class="home-title">Rumah D-05 · 5 × 12 m</h1>
+          <p class="home-sub">Pilih bagian pekerjaan untuk melihat model 3D dengan garis ukuran khusus bagian tersebut, atau salin link langsung per mode untuk dikirim ke tukang.</p>
+        </div>
+
+        <div class="mode-grid">
+          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="wall">
+            <div class="mode-icon">🧱</div>
+            <div class="mode-info">
+              <div class="mode-top-row">
+                <div class="mode-name">1. Tembok Depan</div>
+                <button type="button" class="card-copy-btn" data-card-copy="wall" title="Salin link mode Tembok">🔗 Link</button>
+              </div>
+              <div class="mode-desc">Tembok keliling 1 m polos (tanpa meja/pagar/kanopi), tali air depan &amp; pilar taupe 50 cm.</div>
+              <div class="mode-tags">
+                <span class="mode-tag amber">T 1,00 m · Tebal 12 cm</span>
+                <span class="mode-tag">2,35 m + 2,65 m</span>
+              </div>
+            </div>
+          </div>
+
+          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="table">
+            <div class="mode-icon">☕</div>
+            <div class="mode-info">
+              <div class="mode-top-row">
+                <div class="mode-name">2. Meja Outdoor</div>
+                <button type="button" class="card-copy-btn" data-card-copy="table" title="Salin link mode Meja Outdoor">🔗 Link</button>
+              </div>
+              <div class="mode-desc">Meja beton kotak nempel tembok kiri + 2 kursi cafe &amp; pot sudut di atas batu split.</div>
+              <div class="mode-tags">
+                <span class="mode-tag amber">132 × 66 cm · T 72 cm</span>
+                <span class="mode-tag">Cor 7,5 cm</span>
+              </div>
+            </div>
+          </div>
+
+          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="gate">
+            <div class="mode-icon">🚪</div>
+            <div class="mode-info">
+              <div class="mode-top-row">
+                <div class="mode-name">3. Pagar Depan</div>
+                <button type="button" class="card-copy-btn" data-card-copy="gate" title="Salin link mode Pagar">🔗 Link</button>
+              </div>
+              <div class="mode-desc">Sliding 1 rel tunggal di depan + 1 pintu swing buka ke depan, lengkap simulasi buka/tutup.</div>
+              <div class="mode-tags">
+                <span class="mode-tag amber">T 1,20 m · Rel 3,50 m</span>
+                <span class="mode-tag">1,66 m + 0,86 m</span>
+              </div>
+            </div>
+          </div>
+
+          <div role="button" tabindex="0" class="mode-card primary-card" data-work-mode="canopy">
+            <div class="mode-icon">☂</div>
+            <div class="mode-info">
+              <div class="mode-top-row">
+                <div class="mode-name">4. Kanopi Alderon RS</div>
+                <button type="button" class="card-copy-btn" data-card-copy="canopy" title="Salin link mode Kanopi">🔗 Link</button>
+              </div>
+              <div class="mode-desc">Alderon RS putih 1 lapis tanpa plafon/gypsum, rangka hollow hitam ekspos &amp; titik lampu.</div>
+              <div class="mode-tags">
+                <span class="mode-tag amber">4,92 × 4,58 m</span>
+                <span class="mode-tag">3,05 → 2,66 m</span>
+              </div>
+            </div>
+          </div>
+
+          <div role="button" tabindex="0" class="mode-card span-full" data-work-mode="all">
+            <div class="mode-icon">🏠</div>
+            <div class="mode-info">
+              <div class="mode-top-row">
+                <div class="mode-name">5. Lihat Rumah Lengkap (Tanpa Garis Ukur)</div>
+                <button type="button" class="card-copy-btn" data-card-copy="all" title="Salin link Rumah Lengkap">🔗 Link</button>
+              </div>
+              <div class="mode-desc">Tampilan visual bersih seluruh rumah 5 × 12 m (tembok, meja outdoor, pagar, kanopi, interior, denah &amp; bagian belakang).</div>
+              <div class="mode-tags">
+                <span class="mode-tag">Bersih Tanpa Garis Ukur</span>
+                <span class="mode-tag">Siang · Sore · Malam</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP FLOATING BAR -->
+    <header class="hud-top">
+      <div class="top-left">
+        <button type="button" id="btn-home" class="menu-btn panel" title="Pilih Pekerjaan">☰ Menu</button>
+        <div class="mode-pill panel">
+          <span id="mode-badge-text">🏠 Lengkap</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="mood-seg panel" role="group" aria-label="Pencahayaan">
+          <button type="button" data-mood-btn="day" class="active" title="Siang" aria-label="Siang">☀</button>
+          <button type="button" data-mood-btn="sunset" title="Sore" aria-label="Sore">🌇</button>
+          <button type="button" data-mood-btn="night" title="Malam" aria-label="Malam">🌙</button>
+        </div>
+        <button type="button" id="btn-share" class="icon-pill-btn panel" title="Bagikan Link Mode" aria-label="Bagikan Link Mode">🔗</button>
+        <button type="button" id="btn-fs" class="icon-pill-btn panel" title="Layar Penuh" aria-label="Layar Penuh">⛶</button>
+      </div>
+    </header>
+
+    <!-- ALWAYS-VISIBLE EYE TOGGLE -->
+    <button type="button" id="btn-hud" class="hud-eye-btn panel" aria-label="Sembunyikan/Tampilkan UI" aria-pressed="false">👁</button>
+
+    <!-- SPEC TUKANG SHEET -->
+    <aside id="spec-sheet" class="sheet panel" aria-label="Spesifikasi Tukang">
+      <div class="sheet-head">
+        <span id="spec-title">Patokan Tukang</span>
+        <button type="button" id="btn-close-spec" class="mini-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div id="spec-list" class="spec-list"></div>
+    </aside>
+
+    <!-- SHAREABLE LINK SHEET PER MODE -->
+    <aside id="share-sheet" class="sheet panel" aria-label="Bagikan Link per Mode">
+      <div class="sheet-head">
+        <span>🔗 Shareable Link per Mode</span>
+        <button type="button" id="btn-close-share" class="mini-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="share-current-box">
+        <span class="share-lbl">Mode Aktif: <strong id="share-current-label">Rumah Lengkap</strong></span>
+        <input id="share-current-url" class="share-url-input" type="text" readonly aria-label="Link mode aktif" />
+        <div class="share-btn-row">
+          <button type="button" id="btn-copy-current" class="share-primary-btn">📋 Salin Link Ini</button>
+          <button type="button" id="btn-native-share" class="share-sec-btn" style="display:none">📤 Bagikan</button>
+        </div>
+      </div>
+      <div class="share-lbl" style="margin-top:2px">Semua Link Langsung (1-Klik Salin)</div>
+      <div class="share-all-list">
+        <button type="button" class="share-mode-row" data-copy-mode="wall">
+          <span class="share-mode-meta">
+            <span class="share-mode-title">🧱 1. Tembok Depan</span>
+            <span class="share-mode-slug" data-share-preview="wall">#mode=tembok</span>
+          </span>
+          <span class="share-copy-pill">Salin</span>
+        </button>
+        <button type="button" class="share-mode-row" data-copy-mode="table">
+          <span class="share-mode-meta">
+            <span class="share-mode-title">☕ 2. Meja Outdoor</span>
+            <span class="share-mode-slug" data-share-preview="table">#mode=meja</span>
+          </span>
+          <span class="share-copy-pill">Salin</span>
+        </button>
+        <button type="button" class="share-mode-row" data-copy-mode="gate">
+          <span class="share-mode-meta">
+            <span class="share-mode-title">🚪 3. Pagar Depan</span>
+            <span class="share-mode-slug" data-share-preview="gate">#mode=pagar</span>
+          </span>
+          <span class="share-copy-pill">Salin</span>
+        </button>
+        <button type="button" class="share-mode-row" data-copy-mode="canopy">
+          <span class="share-mode-meta">
+            <span class="share-mode-title">☂ 4. Kanopi Alderon RS</span>
+            <span class="share-mode-slug" data-share-preview="canopy">#mode=kanopi</span>
+          </span>
+          <span class="share-copy-pill">Salin</span>
+        </button>
+        <button type="button" class="share-mode-row" data-copy-mode="all">
+          <span class="share-mode-meta">
+            <span class="share-mode-title">🏠 5. Rumah Lengkap</span>
+            <span class="share-mode-slug" data-share-preview="all">#mode=lengkap</span>
+          </span>
+          <span class="share-copy-pill">Salin</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- BOTTOM THUMB-ZONE DOCK -->
+    <nav class="hud-bottom" aria-label="Kontrol 3D">
+      <!-- Collapsible Layer Sheet -->
+      <div id="layer-sheet" class="sheet panel">
+        <div class="sheet-head">
+          <span>Lapisan &amp; Tampilan</span>
+          <div class="sheet-head-actions">
+            <button type="button" id="btn-reset-cam" class="mini-btn">↺ Reset</button>
+            <button type="button" id="btn-close-layers" class="mini-btn" aria-label="Tutup">✕</button>
+          </div>
+        </div>
+        <div class="layer-grid">
+          <label class="layer-chip">
+            <span>Meja Outdoor</span>
+            <input id="chk-table" type="checkbox" checked />
+          </label>
+          <label class="layer-chip">
+            <span>Pagar Depan</span>
+            <input id="chk-gate" type="checkbox" checked />
+          </label>
+          <label class="layer-chip">
+            <span>Kanopi Alderon</span>
+            <input id="chk-canopy" type="checkbox" checked />
+          </label>
+          <label id="row-chk-dims" class="layer-chip">
+            <span>Garis Ukuran</span>
+            <input id="chk-dims" type="checkbox" />
+          </label>
+          <label class="layer-chip">
+            <span>🚗 Mobil S-Presso</span>
+            <input id="chk-car" type="checkbox" checked />
+          </label>
+          <label class="layer-chip">
+            <span>Perabot &amp; Orang</span>
+            <input id="chk-furn" type="checkbox" checked />
+          </label>
+        </div>
+        <div class="sheet-tip">Garis ukuran otomatis mengikuti lapisan yang aktif (mati di Rumah Lengkap)</div>
+      </div>
+
+      <!-- Dock Card -->
+      <div class="dock-card panel">
+        <div id="ctx-actions" class="ctx-row" data-mode="all">
+          <!-- Wall mode quick angles -->
+          <button type="button" class="act-btn" data-only="wall" data-preset="wall_front">📐 Tampak Depan</button>
+          <button type="button" class="act-btn" data-only="wall" data-preset="wall_side">📐 Samping 4,6m</button>
+          <!-- Table mode quick angles -->
+          <button type="button" class="act-btn" data-only="table" data-preset="table_iso">☕ 3/4 Meja</button>
+          <button type="button" class="act-btn" data-only="table" data-preset="table_side">📐 Samping Meja</button>
+          <!-- Gate & All mode gate controls -->
+          <button type="button" id="btn-swing" class="act-btn" data-only="gate all">🚪 Pintu Kecil</button>
+          <button type="button" id="btn-gate" class="act-btn" data-only="gate all">🚗 Buka Penuh</button>
+          <!-- Canopy mode quick angles -->
+          <button type="button" class="act-btn" data-only="canopy" data-preset="canopy_top">⬆ Atas Kanopi</button>
+          <button type="button" class="act-btn" data-only="canopy" data-preset="canopy_under">⬇ Bawah Rangka</button>
+          <!-- Always available Spec & Layers -->
+          <button type="button" id="btn-spec" class="act-btn compact amber-btn">📋 Spec</button>
+          <button type="button" id="btn-layers" class="act-btn compact" aria-label="Lapisan">⚙</button>
+        </div>
+
+        <div class="cam-row" role="group" aria-label="Sudut Kamera">
+          <button type="button" data-preset="front">Depan</button>
+          <button type="button" data-preset="iso" class="active">Iso</button>
+          <button type="button" data-preset="cutaway">Interior</button>
+          <button type="button" data-preset="top">Denah</button>
+          <button type="button" data-preset="back">Belakang</button>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    window.addEventListener("error", function (ev) {
+      var vp = document.getElementById("viewport");
+      if (vp && !vp.querySelector("canvas")) {
+        vp.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f8fafc;background:#0f172a;font-size:13px;">Gagal memuat 3D: ' + String(ev.message || ev.error || "Error") + '</div>';
+      }
+    });
+  </script>
+  <!-- BUNDLE_SCRIPT -->
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+.vercel/
+.tmp_bundle.js
+.DS_Store
+*.log
