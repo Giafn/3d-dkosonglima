@@ -383,7 +383,7 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
   [0.235, 0.215].forEach((d) => box(H, 0.72, 0.84, ry - d, ry - d + 0.007, rz - 0.0075, rz - 0.005, M.olive, false));
 
   // ---------- Kulkas 2 pintu Changhong CRF-208, 48,6 x 55,4 x 126 cm ----------
-  // Di dinding belakang, tepat di bawah jam dinding, menghadap ruangan. Dibuat menghadap -X di titik nol, lalu diputar.
+  // Di dinding belakang, menghadap ruangan. Dibuat menghadap -X di titik nol, lalu diputar.
   const E = set("");
   E.position.set(2.22 - 0.243, 0, Z0 + 0.05 + 0.554);
   E.rotation.y = Math.PI / 2;
@@ -431,7 +431,7 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
   }) });
   box(furniture, 0.90, 1.50, F, F + 0.007, 0.60, 1.90, rug, false);
 
-  // ---------- Poster dan jam dinding ----------
+  // ---------- Poster ----------
   const P = set("e");
   box(P, X1 - 0.022, X1 - 0.002, FL + 1.30, FL + 1.80, 1.40, 1.80, M.oak);
   const art = put(P, new THREE.PlaneGeometry(0.36, 0.46), std({ roughness: 0.95, map: paint(360, 460, (ctx, w, h) => {
@@ -449,15 +449,6 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
     ctx.fillText("dapur", w / 2, 418);
   }) }), X1 - 0.0235, FL + 1.55, 1.60, false);
   art.rotation.y = -Math.PI / 2;
-
-  const K = set("n");
-  const face = cyl(K, 0.14, 0.14, 0.03, 2.22, FL + 1.95, Z0 + 0.016, M.black, 48);
-  face.rotation.x = Math.PI / 2;
-  cyl(K, 0.128, 0.128, 0.004, 2.22, FL + 1.95, Z0 + 0.033, M.ceramic, 48).rotation.x = Math.PI / 2;
-  [[0.065, 0.9, 0.007], [0.095, -0.7, 0.005]].forEach(([len, a, w]) => {
-    const n = put(K, new THREE.BoxGeometry(w, len, 0.002), M.black, 2.22 + Math.sin(a) * len / 2, FL + 1.95 + Math.cos(a) * len / 2, Z0 + 0.037, false);
-    n.rotation.z = -a;
-  });
 
   // ---------- Cahaya dapur dari arah plafon (tanpa bentuk lampu) ----------
   const lamp = new THREE.PointLight(0xffdfb4, 0, 4.5, 1.6);

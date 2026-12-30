@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { pipeGeometry } from "../engine/pipe.js";
 import { buildGuests } from "./guests.js";
 
 // Ruang tamu. Batas bersih: X 0.13 -> 2.635 (2,50 m), Z 2.665 -> 6.335 (3,67 m).
@@ -205,23 +206,10 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
     for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(128 + (i % 2 ? 34 : -28), 74 + i * 30, 30, 11, i % 2 ? -0.5 : 0.5, 0, 7); c.stroke(); }
   }));
 
-  // Pipa mengikuti titik-titik, sudutnya dibulatkan sebesar `bend`.
-  const pipe = (g, pts, r, bend, mat, closed = false) => {
-    const v = pts.map((p) => new THREE.Vector3(...p)), path = new THREE.CurvePath(), n = v.length;
-    const toward = (a, b) => a.clone().addScaledVector(b.clone().sub(a).normalize(), Math.min(bend, a.distanceTo(b) * 0.49));
-    let from = closed ? toward(v[0], v[1]) : v[0];
-    for (let i = 1; i < (closed ? n + 1 : n - 1); i++) {
-      const c = v[i % n], a = toward(c, v[i - 1]), b = toward(c, v[(i + 1) % n]);
-      path.add(new THREE.LineCurve3(from, a));
-      path.add(new THREE.QuadraticBezierCurve3(a, c, b));
-      from = b;
-    }
-    if (!closed) path.add(new THREE.LineCurve3(from, v[n - 1]));
-    return put(g, new THREE.TubeGeometry(path, n * 14, r, 8, closed), mat, 0, 0, 0);
-  };
+  const pipe = (g, pts, r, bend, mat, closed) => put(g, pipeGeometry(pts, r, bend, closed), mat, 0, 0, 0);
 
   // ---------- Dispenser: rak krom 35 x 35 x 68 cm, guci Trisensa, galon 19 L bersarung abu ----------
-  // Ukuran guci (29 x 27,5 cm) dan galon (27 x 49 cm) masih perkiraan dari foto.
+  // Guci diameter 30, tinggi 25 cm. Galon (27 x 49 cm) masih perkiraan dari foto.
   const W = new THREE.Group();
   W.position.set(0.36, F, 2.90);
   W.rotation.y = Math.PI / 2; // kran menghadap ke tengah ruangan
@@ -238,7 +226,7 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
   });
   const lathe = (pts, mat, y, seg = 48) => put(W, new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg), mat, 0, y, 0);
   const jy = 0.60;
-  lathe([[0, 0], [0.118, 0], [0.128, 0.008], [0.139, 0.04], [0.145, 0.09], [0.145, 0.15], [0.140, 0.19], [0.126, 0.215], [0.114, 0.228], [0.114, 0.245], [0.121, 0.252], [0.121, 0.270], [0.112, 0.275], [0.100, 0.272]], M.maroon, jy);
+  lathe([[0, 0], [0.122, 0], [0.133, 0.007], [0.144, 0.036], [0.150, 0.082], [0.150, 0.136], [0.145, 0.173], [0.130, 0.195], [0.118, 0.207], [0.118, 0.223], [0.125, 0.229], [0.125, 0.245], [0.116, 0.250], [0.103, 0.247]], M.maroon, jy);
   // Kran
   cyl(W, 0.016, 0.016, 0.022, 0, jy + 0.055, 0.152, M.glaze, 18).rotation.x = Math.PI / 2;
   cyl(W, 0.009, 0.009, 0.045, 0, jy + 0.055, 0.175, M.glaze, 14).rotation.x = Math.PI / 2;
@@ -254,21 +242,19 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
     vp.setXYZ(i, x * f, y, z * f);
   }
   coverGeo.computeVertexNormals();
-  put(W, coverGeo, M.cover, 0, jy + 0.262, 0);
-  pipe(W, Array.from({ length: 12 }, (_, i) => [Math.cos(i * Math.PI / 6) * 0.143, jy + 0.298, Math.sin(i * Math.PI / 6) * 0.143]), 0.004, 0.03, M.rubber, true);
+  put(W, coverGeo, M.cover, 0, jy + 0.237, 0);
+  pipe(W, Array.from({ length: 12 }, (_, i) => [Math.cos(i * Math.PI / 6) * 0.143, jy + 0.273, Math.sin(i * Math.PI / 6) * 0.143]), 0.004, 0.03, M.rubber, true);
 
-  // ---------- Rak sepatu mini GiantMeng hitam 5 susun (42 x 20 x 79 cm masih perkiraan) ----------
+  // ---------- Jam dinding diameter 28 cm, di dinding dapur atas dispenser ----------
   const K = new THREE.Group();
-  K.position.set(0.26, F, 6.09);
+  K.position.set(0.54, FL + 1.85, 2.665);
+  K.userData.wall = "n";
   furniture.add(K);
-  const kw = 0.21, kd = 0.10, kh = 0.79;
-  [-1, 1].forEach((k) => pipe(K, [[-kd + 0.008, 0, k * (kw - 0.008)], [-kd + 0.008, kh - 0.008, k * (kw - 0.008)], [kd - 0.008, kh - 0.008, k * (kw - 0.008)], [kd - 0.008, 0, k * (kw - 0.008)]], 0.008, 0.035, M.matte));
-  for (let i = 0; i < 5; i++) {
-    const y = 0.07 + i * 0.158;
-    [-kd + 0.008, kd - 0.008].forEach((x) => (cyl(K, 0.005, 0.005, kw * 2 - 0.02, x, y, 0, M.matte, 8).rotation.x = Math.PI / 2));
-    [-0.055, -0.018, 0.018, 0.055].forEach((x) => (cyl(K, 0.003, 0.003, kw * 2 - 0.02, x, y, 0, M.matte, 6).rotation.x = Math.PI / 2));
-    [-1, 1].forEach((k) => (cyl(K, 0.004, 0.004, kd * 2 - 0.02, 0, y, k * (kw - 0.008), M.matte, 6).rotation.z = Math.PI / 2));
-  }
+  cyl(K, 0.14, 0.14, 0.03, 0, 0, 0.016, M.black, 48).rotation.x = Math.PI / 2;
+  cyl(K, 0.128, 0.128, 0.004, 0, 0, 0.033, M.glaze, 48).rotation.x = Math.PI / 2;
+  [[0.065, 0.9, 0.007], [0.095, -0.7, 0.005]].forEach(([len, turn, w]) => {
+    put(K, new THREE.BoxGeometry(w, len, 0.002), M.black, Math.sin(turn) * len / 2, Math.cos(turn) * len / 2, 0.037, false).rotation.z = -turn;
+  });
 
   // ---------- Philips Eridani LED 24 W, diameter 30 cm, menempel di plafon ----------
   const lx = 1.385, lz = 4.50;
@@ -294,7 +280,7 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
   };
   plant(0.27, F + 0.45, 3.28, 9, 0.045, 0.55);
   plant(0.40, F + 0.45, 3.24, 11, 0.045, 0.3);
-  plant(0.26, F + 0.705, 6.20, 10, 0.045, 0.7);
+  plant(0.53, F + 0.45, 3.27, 10, 0.045, 0.7);
   soft(furniture, 1.40, 2.00, F, F + 0.010, 5.92, 6.32, M.mat, 0.004);
 
   // ---------- Cahaya ----------

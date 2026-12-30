@@ -15,11 +15,13 @@ import { buildPerimeter } from "./outdoor/perimeter.js";
 import { buildGate } from "./outdoor/gate.js";
 import { buildCanopy } from "./outdoor/canopy.js";
 import { buildGarden } from "./outdoor/garden.js";
+import { buildPorch } from "./outdoor/porch.js";
 import { buildScalePerson } from "./outdoor/person.js";
 import { buildCar } from "./outdoor/car.js";
 import { buildLivingRoom } from "./interior/living-room.js";
 import { buildKitchen } from "./interior/kitchen.js";
 import { buildPrivateRooms } from "./interior/private-rooms.js";
+import { buildStudy } from "./interior/study.js";
 import { createRoomView } from "./interior/room-view.js";
 import { buildDimensions } from "./dimensions.js";
 
@@ -57,7 +59,9 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
   const living = buildLivingRoom({ ...room, ceiling: groups.roof });
   const kitchen = buildKitchen(room);
   buildPrivateRooms(ctx);
+  const study = buildStudy({ ...ctx, finish });
   buildGarden(ctx);
+  const porch = buildPorch({ groups, addWallSconce: perimeter.addWallSconce });
   buildScalePerson(ctx);
   const car = buildCar({ groups, url: carUrl });
   const dimensions = buildDimensions(ctx);
@@ -142,7 +146,7 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
   return {
     start,
     resize,
-    setMood(mood) { lighting.apply(mood, { perimeter, canopy, roof, followers: [living, kitchen, car] }); },
+    setMood(mood) { lighting.apply(mood, { perimeter, canopy, roof, followers: [living, kitchen, study, porch, car] }); },
     setLayers(next) {
       // Hanya yang berubah: kanopi bisa sedang disembunyikan oleh sudut pandang tanpa atap.
       for (const id in next) if (next[id] !== layers[id]) groups[id].visible = next[id];

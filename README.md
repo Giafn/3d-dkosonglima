@@ -12,7 +12,7 @@ Visualisasi arsitektur 3D interaktif skala **1:1 meter** untuk patokan tukang Ru
 - **4. Kanopi Alderon RS:** https://dkosonglima.vercel.app/?mode=kanopi
 - **5. Ruang Tamu (bisa dimasuki):** https://dkosonglima.vercel.app/?mode=ruang-tamu
 - **Mode Indoor (per ruangan, tanpa terhalang):** https://dkosonglima.vercel.app/?mode=indoor
-- **Satu ruangan saja:** https://dkosonglima.vercel.app/?ruang=dapur (juga `dapur-jendela`, `ruang-tamu`, `ruang-tamu-7-orang`, `kamar-depan`, `kamar-belakang`, `kamar-mandi`, `lorong`)
+- **Satu ruangan saja:** https://dkosonglima.vercel.app/?ruang=dapur (juga `dapur-jendela`, `ruang-tamu`, `ruang-tamu-7-orang`, `kamar-depan`, `ruang-kerja`, `kamar-mandi`, `lorong`)
 - **6. Rumah Lengkap (Tanpa Garis Ukur):** https://dkosonglima.vercel.app/?mode=lengkap
 
 ## Menjalankan

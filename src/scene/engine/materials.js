@@ -9,6 +9,7 @@ export const matGroove      = new THREE.MeshStandardMaterial({ color: 0x6b7280, 
 export const matAccentBeige = new THREE.MeshStandardMaterial({ color: 0xb9a279, roughness: 0.74 }); // exact warm taupe-beige canopy & window column!
 export const matCurbWhite   = new THREE.MeshStandardMaterial({ color: 0xdedbd4, roughness: 0.82 });
 export const matAlumFrame   = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.35, metalness: 0.65 });
+export const matSilverFrame = new THREE.MeshStandardMaterial({ color: 0xdadde0, roughness: 0.34, metalness: 0.12 }); // kusen pintu dan jendela
 export const matGlass       = new THREE.MeshStandardMaterial({
   color: 0x8fb8d4, transparent: true, opacity: 0.44, roughness: 0.12, metalness: 0.2,
 });

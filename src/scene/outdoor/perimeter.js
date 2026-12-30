@@ -173,5 +173,5 @@ export function buildPerimeter({ scene, groups }) {
   addBoxBounds(5.00 - wallT - 0.006, 5.00 - wallT + 0.002, 0.00, 0.10, 7.40, 12.00, matPlinth, houseGroup, false);
   addBoxBounds(5.00 - wallT, 5.00, 0.00, 0.10, 12.015, 12.026, matPlinth, houseGroup, false);
 
-  return { washes: [matWashUp, matWashDn], lampGlow: matLampGlow, light: gardenLampLight };
+  return { washes: [matWashUp, matWashDn], lampGlow: matLampGlow, light: gardenLampLight, addWallSconce };
 }

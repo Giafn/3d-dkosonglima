@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {
-  matFacadeWhite, matInnerWall, matGroove, matAccentBeige, matAlumFrame, matGlass, matWoodDoor, matTileLiving, matTilePorch, matTileBath,
+  matFacadeWhite, matInnerWall, matGroove, matAccentBeige, matSilverFrame, matGlass, matWoodDoor, matTileLiving, matTilePorch, matTileBath,
 } from "../engine/materials.js";
 import { boxTool } from "../engine/box-tool.js";
 import { FL, T, Y_TOP } from "./levels.js";
@@ -34,9 +34,9 @@ export function buildWalls({ groups }) {
   // 1. Rear Property Boundary Wall (Z = 0.00 -> 0.13) — FULL HEIGHT ACROSS ENTIRE 5.00m WIDTH!
   //    Back Kitchen Wall (X 0.00 -> 2.70) with centered 0.80m x 1.00m portrait aluminum window (X 0.98 -> 1.78, Y 1.25 -> 2.25)
   const kwX1 = 0.98, kwX2 = 1.78, kwY1 = 1.25, kwY2 = 2.25; // 0.80m x 1.00m portrait, centered at X = 1.38m
-  //    Exhaust dinding 12 inci: di atas sisi kompor, tepat di tengah antara dinding kiri dan jendela.
-  //    Lubang 35 x 35 cm, tepi bawah 2,30 m dari lantai.
-  const exX = 0.555, exY = FL + 2.48, exR = 0.175;
+  //    Exhaust dinding 8 inci: di atas sisi kompor, tepat di tengah antara dinding kiri dan jendela.
+  //    Lubang 25 x 25 cm, tepi bawah 2,35 m dari lantai.
+  const exX = 0.555, exY = FL + 2.48, exR = 0.125;
   addBoxBounds(0.00, exX - exR, 0.00, Y_TOP, 0.00, T, matFacadeWhite);
   addBoxBounds(exX + exR, kwX1, 0.00, Y_TOP, 0.00, T, matFacadeWhite);
   addBoxBounds(exX - exR, exX + exR, 0.00, exY - exR, 0.00, T, matFacadeWhite);
@@ -81,7 +81,7 @@ export function buildWalls({ groups }) {
   //    Door opening at X 2.82 -> 3.62, solid wall X 3.62 -> 4.87
   addBoxBounds(2.765, 3.62, FL + 2.12, Y_TOP, 2.535, 2.665, matInnerWall);
   addBoxBounds(3.62, 4.87, FL, Y_TOP, 2.535, 2.665, matInnerWall);
-  addInteriorDoor(2.84, 2.58, 0.76, -Math.PI * 0.25, false);
+  addInteriorDoor(2.84, 2.56, 0.76, Math.PI * 0.46, false); // membuka ke dalam ruang kerja, rapat ke dinding kiri
 
   // 4. Bathroom Enclosure (X 3.60 -> 4.87, Z 2.665 -> 4.70)
   //    Left bathroom wall at X = 3.55 -> 3.67 with door opening at Z 3.25 -> 3.98
@@ -107,13 +107,13 @@ export function buildWalls({ groups }) {
   //   Outer aluminum frame around entire unit (X 0.85 -> 2.15, Y FL -> FL+2.52)
   const dTop = FL + 2.52;
   const dTransomY = FL + 2.14;
-  addBoxBounds(0.85, 2.15, dTop - 0.05, dTop, 6.35, 6.45, matAlumFrame);
-  addBoxBounds(0.85, 0.90, FL, dTop, 6.35, 6.45, matAlumFrame);
-  addBoxBounds(2.10, 2.15, FL, dTop, 6.35, 6.45, matAlumFrame);
-  addBoxBounds(1.25, 1.30, FL, dTransomY, 6.35, 6.45, matAlumFrame); // vertical divider between sidelight & door
-  addBoxBounds(0.85, 2.15, dTransomY - 0.04, dTransomY, 6.35, 6.45, matAlumFrame); // transom bar
+  addBoxBounds(0.85, 2.15, dTop - 0.05, dTop, 6.35, 6.45, matSilverFrame);
+  addBoxBounds(0.85, 0.90, FL, dTop, 6.35, 6.45, matSilverFrame);
+  addBoxBounds(2.10, 2.15, FL, dTop, 6.35, 6.45, matSilverFrame);
+  addBoxBounds(1.25, 1.30, FL, dTransomY, 6.35, 6.45, matSilverFrame); // vertical divider between sidelight & door
+  addBoxBounds(0.85, 2.15, dTransomY - 0.04, dTransomY, 6.35, 6.45, matSilverFrame); // transom bar
   //   Side glass horizontal bar (matches Photo 2 & 3!)
-  addBoxBounds(0.85, 1.30, FL + 0.72, FL + 0.76, 6.35, 6.45, matAlumFrame);
+  addBoxBounds(0.85, 1.30, FL + 0.72, FL + 0.76, 6.35, 6.45, matSilverFrame);
   //   Sidelight glass + Transom glass
   addBoxBounds(0.90, 1.25, FL + 0.04, dTransomY - 0.04, 6.39, 6.41, matGlass, houseGroup, false);
   addBoxBounds(0.90, 2.10, dTransomY, dTop - 0.05, 6.39, 6.41, matGlass, houseGroup, false);
