@@ -125,50 +125,47 @@ export function buildBedroom({ groups, finish }) {
   soft(B, -0.90, -0.18, bed - 0.19, bed + 0.016, -W - 0.014, -W + 0.002, M.throw, 0.007);
   soft(B, -0.40, -0.18, bed + 0.016, bed + 0.032, -W - 0.014, W + 0.004, M.throw, 0.008);
 
-  // ---------- Lemari besi geser 120 x 50 x 185 cm, satu pintu cermin ----------
+  // ---------- Lemari besi geser 120 x 50 x 185 cm, dua pintu putih polos ----------
   const C = group(4.255, FL, z1 + 0.005, 0, "n");
-  const cw = 0.60, cd = 0.50, ch = 1.85;
-  box(C, -cw, -cw + 0.02, 0, ch, 0, cd, M.white);
-  box(C, cw - 0.02, cw, 0, ch, 0, cd, M.white);
-  box(C, -cw + 0.02, cw - 0.02, 0, 0.07, 0, cd, M.white);
+  const cw = 0.60, cd = 0.50, ch = 1.85, foot = 0.02;
+  box(C, -cw, -cw + 0.02, foot, ch, 0, cd, M.white);
+  box(C, cw - 0.02, cw, foot, ch, 0, cd, M.white);
+  box(C, -cw + 0.02, cw - 0.02, foot, 0.07, 0, cd, M.white);
   box(C, -cw + 0.02, cw - 0.02, ch - 0.06, ch, 0, cd, M.white);
   box(C, -cw + 0.02, cw - 0.02, 0.07, ch - 0.06, 0, 0.42, M.white);
-  const facets = paint(512, 1536, (c, w, h) => { // motif geometri 3D putih
-    const nx = 3, ny = 8, P = [];
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const edge = (k, n) => (k === 0 || k === n ? 0 : 1);
-      P.push([(i + edge(i, nx) * (rnd() - 0.5) * 0.75) * (w / nx), (j + edge(j, ny) * (rnd() - 0.5) * 0.75) * (h / ny)]);
-    }
-    const tri = (...ids) => {
-      const v = Math.round(214 + rnd() * 36);
-      c.fillStyle = c.strokeStyle = `rgb(${v - 2},${v},${v + 2})`;
-      c.beginPath();
-      ids.forEach((k) => c.lineTo(...P[k]));
-      c.closePath(); c.fill(); c.stroke();
-    };
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1;
-      if (rnd() > 0.5) { tri(a, b, e); tri(a, e, d); } else { tri(a, b, d); tri(b, e, d); }
-    }
-  });
-  const glass = paint(256, 768, (c, w, h) => { // pantulan kamar yang disederhanakan
+  for (const x of [-cw + 0.05, 0, cw - 0.05]) for (const z of [0.06, cd - 0.05]) cyl(C, 0.020, foot, x, foot / 2, z, M.steel);
+  box(C, -cw + 0.022, 0.015, 0.075, ch - 0.065, 0.470, 0.492, M.white);
+  box(C, -0.015, cw - 0.022, 0.075, ch - 0.065, 0.444, 0.466, M.white);
+  soft(C, -0.568, -0.550, 0.82, 1.04, 0.486, 0.496, M.grey, 0.004);
+  soft(C, 0.550, 0.568, 0.82, 1.04, 0.460, 0.470, M.grey, 0.004);
+  soft(C, -0.012, 0.004, 0.88, 0.99, 0.488, 0.499, M.grey, 0.004); // kunci
+
+  // ---------- Cermin gantung 40 x 122 cm di dinding kiri ----------
+  // Di antara ujung daun pintu yang terbuka (Z 5.02) dan kaki kasur (Z 5.865).
+  // Tepi bawah 55 cm: pada tinggi ini badan terlihat dari kepala sampai kaki.
+  const V = group(x1 + thin, FL + 0.55, 5.45, Math.PI / 2, "w");
+  const plate = (w, h, r) => {
+    const a = w / 2, k = new THREE.Shape();
+    k.moveTo(-a + r, 0); k.lineTo(a - r, 0); k.absarc(a - r, r, r, -Math.PI / 2, 0);
+    k.lineTo(a, h - r); k.absarc(a - r, h - r, r, 0, Math.PI / 2);
+    k.lineTo(-a + r, h); k.absarc(-a + r, h - r, r, Math.PI / 2, Math.PI);
+    k.lineTo(-a, r); k.absarc(-a + r, r, r, Math.PI, Math.PI * 1.5);
+    return k;
+  };
+  const glass = paint(320, 1024, (c, w, h) => { // pantulan kamar yang disederhanakan
     const g = c.createLinearGradient(0, 0, 0, h);
-    [[0, "#e4e6e6"], [0.40, "#eceae5"], [0.405, "#c4a28d"], [0.72, "#b9947f"], [0.725, "#dcc6af"], [0.86, "#c9b098"], [0.865, "#e3e4e4"], [1, "#d3d6d8"]].forEach(([k, col]) => g.addColorStop(k, col));
+    [[0, "#e6e9ea"], [0.42, "#eeece8"], [0.425, "#c4a28d"], [0.70, "#b9947f"], [0.705, "#dcc6af"], [0.86, "#c9b098"], [0.865, "#bdbbb7"], [1, "#a9a7a3"]].forEach(([k, col]) => g.addColorStop(k, col));
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    c.fillStyle = "rgba(255,255,255,.22)";
-    [[0.12, 0.20], [0.42, 0.07]].forEach(([u, d]) => {
-      c.beginPath(); c.moveTo((u + 0.45) * w, 0); c.lineTo((u + 0.45 + d) * w, 0); c.lineTo((u - 0.10 + d) * w, h); c.lineTo((u - 0.10) * w, h); c.fill();
+    c.fillStyle = "rgba(255,255,255,.24)";
+    [[0.20, 0.22], [0.54, 0.07]].forEach(([u, d]) => {
+      c.beginPath(); c.moveTo((u + 0.50) * w, 0); c.lineTo((u + 0.50 + d) * w, 0); c.lineTo((u - 0.20 + d) * w, h); c.lineTo((u - 0.20) * w, h); c.fill();
     });
   });
-  const door = (a, b, z, mat) => {
-    box(C, a, b, 0.075, ch - 0.065, z - 0.022, z, M.white);
-    put(C, new THREE.PlaneGeometry(b - a - 0.07, ch - 0.21), mat, (a + b) / 2, ch / 2 + 0.005, z + 0.001).castShadow = false;
-  };
-  door(-cw + 0.022, 0.015, 0.492, std({ map: facets, roughness: 0.5 }));
-  door(-0.015, cw - 0.022, 0.466, new THREE.MeshStandardMaterial({ map: glass, roughness: 0.12, metalness: 0.15 }));
-  soft(C, -0.565, -0.553, 0.82, 1.04, 0.490, 0.502, M.grey, 0.004);
-  soft(C, 0.553, 0.565, 0.82, 1.04, 0.464, 0.476, M.grey, 0.004);
+  glass.repeat.set(1 / 0.37, 1 / 1.19); // UV ShapeGeometry memakai satuan meter
+  glass.offset.set(0.5, 0);
+  put(V, new THREE.ExtrudeGeometry(plate(0.40, 1.22, 0.06), { depth: 0.022, bevelEnabled: false, curveSegments: 48 }), M.steel, 0, 0, 0);
+  put(V, new THREE.ShapeGeometry(plate(0.37, 1.19, 0.045), 48), new THREE.MeshStandardMaterial({ map: glass, roughness: 0.12, metalness: 0.15 }), 0, 0.015, 0.0235).castShadow = false;
 
   // ---------- Nakas melayang: ambalan 60 x 20 cm, satu untuk tiap orang ----------
   const shelf = (x, y, z, ry, wall) => {

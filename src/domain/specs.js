@@ -144,7 +144,8 @@ export const ROOM_SPECS = {
     ["Kasur", "140 × 200 cm", "In the box, sudah ada. Kepala di dinding kanan, jauh dari jendela. Tebal 20 cm masih perkiraan"],
     ["Divan", "140 × 200 cm", "Box laci cream, 2 laci di sisi jalur jalan. Tinggi 28 cm masih perkiraan. Rp460.533"],
     ["Karpet", "2,00 × 2,91 m", "Bludru meteran abu muda, tebal 5 mm. Celah 10 cm di dinding kanan ditutup sisa potongannya. Beli 3 m, Rp27.999 per meter"],
-    ["Lemari", "120 × 50 × 185 cm", "Besi putih, 2 pintu geser, satu cermin. Rp1.762.000"],
+    ["Lemari", "120 × 50 × 185 cm", "Besi putih polos, 2 pintu geser, tanpa cermin (Mezzo S00). Rp1.823.000"],
+    ["Cermin", "40 × 122 cm", "Bingkai hitam, digantung di dinding kiri antara pintu dan kasur. Tepi bawah 55 cm dari lantai, jadi badan terlihat penuh. Rp124.285"],
     ["Jalur jalan", "60 cm", "Antara kasur dan lemari. Pintu lemari digeser, jadi tidak memakan jalur"],
     ["Nakas", "2 ambalan 60 × 20 cm", "Satu untuk tiap orang, 54 dan 90 cm dari lantai. Rp53.890 per papan"],
     ["Lampu dinding", "14 × 6 cm", "2 buah, akrilik warm white, satu untuk tiap orang. Rp32.900 per buah"],
@@ -187,4 +188,4 @@ export const ROOM_SPECS = {
 
 ROOM_SPECS.room_living_seven = ROOM_SPECS.room_living;
 ROOM_SPECS.room_kitchen_window = ROOM_SPECS.room_kitchen;
-ROOM_SPECS.room_front_window = ROOM_SPECS.room_front;
+ROOM_SPECS.room_front_window = ROOM_SPECS.room_front_mirror = ROOM_SPECS.room_front;
