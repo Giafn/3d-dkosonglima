@@ -4,11 +4,12 @@ import { CEILING_Y, FL } from "../house/levels.js";
 import { pipeGeometry } from "../engine/pipe.js";
 import { canvasToSafeTexture } from "../engine/textures.js";
 import { addCeilingBulb } from "../decor/ceiling-bulb.js";
+import { addSnakePlant } from "../decor/snake-plant.js";
 import { BULBS } from "./room-lamp.js";
 
 // Kamar depan untuk berdua (X 2.765 -> 4.87, Z 4.765 -> 7.27, ditambah lorong pintu di Z 4.36).
-// Kasur melintang di sisi jendela, kepala di dinding kanan. Lemari geser di dinding seberangnya,
-// jadi jalur 60 cm di antaranya cukup: tidak ada pintu lemari yang membuka ke arah kasur.
+// Kasur melintang di sisi jendela, kepala di dinding kanan. Lemari ada di ruang kerja,
+// jadi jalur di samping kasur 110 cm dan laci divan bisa dibuka penuh.
 export function buildBedroom({ groups, finish }) {
   const { furniture } = groups;
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
@@ -93,7 +94,7 @@ export function buildBedroom({ groups, finish }) {
   // Celah 10 cm di dinding kanan ditutup potongan sisa dari bagian pintu.
   const cut = [
     [[x1, 4.36], [3.55, 4.36], [3.55, z1], [x1 + 2.0, z1], [x1 + 2.0, z2], [x1, z2]],
-    [[x1 + 2.0, 5.20], [x2, 5.20], [x2, 5.95], [x1 + 2.0, 5.95]],
+    [[x1 + 2.0, z1], [x2, z1], [x2, 5.95], [x1 + 2.0, 5.95]],
   ].map((pts) => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))));
   const rug = new THREE.ExtrudeGeometry(cut, { depth: 0.005, bevelEnabled: false });
   rug.rotateX(-Math.PI / 2);
@@ -125,20 +126,8 @@ export function buildBedroom({ groups, finish }) {
   soft(B, -0.90, -0.18, bed - 0.19, bed + 0.016, -W - 0.014, -W + 0.002, M.throw, 0.007);
   soft(B, -0.40, -0.18, bed + 0.016, bed + 0.032, -W - 0.014, W + 0.004, M.throw, 0.008);
 
-  // ---------- Lemari besi geser 120 x 50 x 185 cm, dua pintu putih polos ----------
-  const C = group(4.255, FL, z1 + 0.005, 0, "n");
-  const cw = 0.60, cd = 0.50, ch = 1.85, foot = 0.02;
-  box(C, -cw, -cw + 0.02, foot, ch, 0, cd, M.white);
-  box(C, cw - 0.02, cw, foot, ch, 0, cd, M.white);
-  box(C, -cw + 0.02, cw - 0.02, foot, 0.07, 0, cd, M.white);
-  box(C, -cw + 0.02, cw - 0.02, ch - 0.06, ch, 0, cd, M.white);
-  box(C, -cw + 0.02, cw - 0.02, 0.07, ch - 0.06, 0, 0.42, M.white);
-  for (const x of [-cw + 0.05, 0, cw - 0.05]) for (const z of [0.06, cd - 0.05]) cyl(C, 0.020, foot, x, foot / 2, z, M.steel);
-  box(C, -cw + 0.022, 0.015, 0.075, ch - 0.065, 0.470, 0.492, M.white);
-  box(C, -0.015, cw - 0.022, 0.075, ch - 0.065, 0.444, 0.466, M.white);
-  soft(C, -0.568, -0.550, 0.82, 1.04, 0.486, 0.496, M.grey, 0.004);
-  soft(C, 0.550, 0.568, 0.82, 1.04, 0.460, 0.470, M.grey, 0.004);
-  soft(C, -0.012, 0.004, 0.88, 0.99, 0.488, 0.499, M.grey, 0.004); // kunci
+  // Sudut bekas lemari: lidah mertua, supaya jalur di samping kasur tetap kosong
+  addSnakePlant(furniture, 4.67, FL + 0.006, 4.96, 0.56, 13);
 
   // ---------- Cermin gantung 40 x 122 cm di dinding kiri ----------
   // Di antara ujung daun pintu yang terbuka (Z 5.02) dan kaki kasur (Z 5.865).
@@ -173,7 +162,7 @@ export function buildBedroom({ groups, finish }) {
     box(g, -0.30, 0.30, 0, 0.04, 0, 0.20, M.oak);
     return g;
   };
-  const S1 = shelf(x2, FL + 0.54, 5.565, -Math.PI / 2, "e"); // sisi lemari, setinggi kasur
+  const S1 = shelf(x2, FL + 0.54, 5.565, -Math.PI / 2, "e"); // sisi jalur jalan, setinggi kasur
   const S2 = shelf(4.555, FL + 0.90, z2, Math.PI, "s"); // sisi jendela
   soft(S1, 0.02, 0.10, 0.04, 0.049, 0.05, 0.20, M.steel, 0.004); // ponsel
   cyl(S1, 0.034, 0.10, -0.14, 0.09, 0.10, M.white, 28); // gelas

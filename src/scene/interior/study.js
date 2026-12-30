@@ -5,9 +5,8 @@ import { pipeGeometry } from "../engine/pipe.js";
 import { canvasToSafeTexture } from "../engine/textures.js";
 import { addCeilingBulb } from "../decor/ceiling-bulb.js";
 import { BULBS } from "./room-lamp.js";
-import { addSnakePlant } from "../decor/snake-plant.js";
 
-// Ruang kerja, bisa dipakai salat berdua (X 2.765 -> 4.87, Z 0.13 -> 2.535).
+// Ruang kerja sekaligus ruang ganti, bisa dipakai salat berdua (X 2.765 -> 4.87, Z 0.13 -> 2.535).
 // Dinding: setengah bawah sage green, sisanya putih.
 // Meja menempel di dinding lorong (Z 2.535). Kiblat ke dinding belakang rumah (Z 0.13),
 // jadi lantai di antaranya dibiarkan kosong.
@@ -242,8 +241,24 @@ export function buildStudy({ groups, finish }) {
   const book = put(Q, new THREE.BoxGeometry(0.145, 0.205, 0.035), [std({ color: 0xefe6d0 }), cover, cover, cover, quran, quran], 0, 0.112, 0.012);
   book.rotation.x = 0.2;
 
-  // ---------- Gantungan 45 cm, mukena dan sarung ----------
-  const H = group(4.868, FL + 1.65, 1.00, 0, "e");
+  // ---------- Lemari besi geser 120 x 50 x 185 cm, dua pintu putih polos, di dinding kanan ----------
+  // Dinding belakang (arah kiblat) tetap kosong, dan sisa lantai di depannya 1,60 m.
+  const W = group(4.865, FL, 0.735, -Math.PI / 2, "e");
+  const cw = 0.60, cd = 0.50, ch = 1.85, foot = 0.02;
+  box(W, -cw, -cw + 0.02, foot, ch, 0, cd, M.white);
+  box(W, cw - 0.02, cw, foot, ch, 0, cd, M.white);
+  box(W, -cw + 0.02, cw - 0.02, foot, 0.07, 0, cd, M.white);
+  box(W, -cw + 0.02, cw - 0.02, ch - 0.06, ch, 0, cd, M.white);
+  box(W, -cw + 0.02, cw - 0.02, 0.07, ch - 0.06, 0, 0.42, M.white);
+  for (const x of [-cw + 0.05, 0, cw - 0.05]) for (const z of [0.06, cd - 0.05]) cyl(W, 0.020, 0.020, foot, x, foot / 2, z, M.black);
+  box(W, -cw + 0.022, 0.015, 0.075, ch - 0.065, 0.470, 0.492, M.white);
+  box(W, -0.015, cw - 0.022, 0.075, ch - 0.065, 0.444, 0.466, M.white);
+  soft(W, -0.568, -0.550, 0.82, 1.04, 0.486, 0.496, M.silver, 0.004);
+  soft(W, 0.550, 0.568, 0.82, 1.04, 0.460, 0.470, M.silver, 0.004);
+  soft(W, -0.012, 0.004, 0.88, 0.99, 0.488, 0.499, M.silver, 0.004); // kunci
+
+  // ---------- Gantungan 45 cm, mukena dan sarung: di dinding kiri, antara jendela dapur dan pintu ----------
+  const H = group(2.767, FL + 1.65, 1.47, Math.PI, "w");
   box(H, -0.006, 0, -0.02, 0.02, -0.225, 0.225, M.black);
   for (let i = 0; i < 5; i++) {
     const z = -0.18 + i * 0.09;
@@ -272,7 +287,7 @@ export function buildStudy({ groups, finish }) {
 
   // ---------- Karpet bulu coklat 120 x 160 cm, melintang; cukup untuk dua sajadah ----------
   // Bulunya beberapa lapis tipis berlubang; makin atas makin jarang dan makin terang.
-  const K = group(3.70, FL, 0.76, Math.PI / 2);
+  const K = group(3.565, FL, 0.76, Math.PI / 2);
   const RUG = 0.014, SHELLS = 6;
   box(K, -0.595, 0.595, 0.001, 0.004, -0.795, 0.795, std({ color: 0x74492c, roughness: 1 }));
   const fur = [];
@@ -291,9 +306,6 @@ export function buildStudy({ groups, finish }) {
     geo.rotateX(-Math.PI / 2);
     put(K, geo, std({ map, alphaTest: 0.5, roughness: 1 }), 0, 0.004 + t * (RUG - 0.004), 0).castShadow = false;
   }
-
-  // Tanaman ketiga dari paket yang sama dengan teras
-  addSnakePlant(furniture, 4.70, FL, 0.32, 0.56, 13);
 
   // ---------- Cat sage green: setengah dinding 1,20 m ----------
   const sage = std({ color: 0xa3b496, roughness: 0.92 });
