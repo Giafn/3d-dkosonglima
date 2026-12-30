@@ -26,7 +26,7 @@ export const hasDimensions = (mode) => mode !== "all" && mode !== "indoor";
 // Ruangan yang punya link sendiri: ?ruang=dapur
 export const ROOM_SLUGS = {
   room_living: "ruang-tamu", room_living_seven: "ruang-tamu-7-orang", room_kitchen: "dapur", room_kitchen_window: "dapur-jendela",
-  room_front: "kamar-depan", room_back: "ruang-kerja", room_bath: "kamar-mandi", room_hall: "lorong",
+  room_front: "kamar-depan", room_front_window: "kamar-depan-jendela", room_back: "ruang-kerja", room_bath: "kamar-mandi", room_hall: "lorong",
 };
 const OLD_ROOM_SLUGS = { "kamar-belakang": "room_back" }; // link lama tetap jalan
 export function roomFromSlug(text) {

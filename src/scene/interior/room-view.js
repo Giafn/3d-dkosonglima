@@ -125,7 +125,7 @@ export function createRoomView({ scene, houseGroup, finish, furniture, frontDoor
       box.setFromObject(o);
       box.getCenter(mid);
       if (!holds(I, mid)) continue;
-      if (cut && box.min.y > cut - 0.05) continue; // gantungan & bingkai di atas potongan dinding
+      if (cut && (box.min.y > cut - 0.05 || o.userData.fullHeight)) continue; // gantungan & bingkai di atas potongan dinding
       if (cut && box.max.y > cut && o.isMesh && o.geometry.type === "BoxGeometry") { // lemari ikut terpotong
         add(clip(o, box.min.toArray(), [box.max.x, cut, box.max.z]), "", true);
         continue;

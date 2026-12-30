@@ -27,7 +27,4 @@ export const matSplitStone   = new THREE.MeshStandardMaterial({ map: makeSplitSt
 export const matCafeConcrete = new THREE.MeshStandardMaterial({ color: 0xb7bcc2, roughness: 0.78 });
 export const matWoodWarm = new THREE.MeshStandardMaterial({ color: 0xb88958, roughness: 0.65 });
 export const matWoodDark = new THREE.MeshStandardMaterial({ color: 0x7c5736, roughness: 0.7 });
-export const matBedDark  = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.88 });
-export const matBedSheet = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 });
-export const matPillow   = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
 export const matCeramic  = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18 });

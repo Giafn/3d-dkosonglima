@@ -22,6 +22,8 @@ import { buildLivingRoom } from "./interior/living-room.js";
 import { buildKitchen } from "./interior/kitchen.js";
 import { buildPrivateRooms } from "./interior/private-rooms.js";
 import { buildStudy } from "./interior/study.js";
+import { buildBedroom } from "./interior/bedroom.js";
+import { createRoomLamp } from "./interior/room-lamp.js";
 import { createRoomView } from "./interior/room-view.js";
 import { buildDimensions } from "./dimensions.js";
 
@@ -59,7 +61,9 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
   const living = buildLivingRoom({ ...room, ceiling: groups.roof });
   const kitchen = buildKitchen(room);
   buildPrivateRooms(ctx);
-  const study = buildStudy({ ...ctx, finish });
+  const study = buildStudy({ groups, finish });
+  const bedroom = buildBedroom({ groups, finish });
+  const roomLamp = createRoomLamp(scene);
   buildGarden(ctx);
   const porch = buildPorch({ groups, addWallSconce: perimeter.addWallSconce });
   buildScalePerson(ctx);
@@ -146,7 +150,7 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
   return {
     start,
     resize,
-    setMood(mood) { lighting.apply(mood, { perimeter, canopy, roof, followers: [living, kitchen, study, porch, car] }); },
+    setMood(mood) { lighting.apply(mood, { perimeter, canopy, roof, followers: [living, kitchen, study, bedroom, roomLamp, porch, car] }); },
     setLayers(next) {
       // Hanya yang berubah: kanopi bisa sedang disembunyikan oleh sudut pandang tanpa atap.
       for (const id in next) if (next[id] !== layers[id]) groups[id].visible = next[id];
@@ -171,6 +175,7 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
       rooms.setLayout(layout);
       for (const o of groups.furniture.children) if (o.userData.layout) o.visible = o.userData.layout === layout;
       rooms.show(view.room);
+      roomLamp.moveTo(view.room);
       street.visible = !view.room;
       groups.roof.visible = !!view.roof;
       groups.canopy.visible = !!view.roof && layers.canopy;

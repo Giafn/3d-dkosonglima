@@ -3,13 +3,15 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { CEILING_Y, FL } from "../house/levels.js";
 import { pipeGeometry } from "../engine/pipe.js";
 import { canvasToSafeTexture } from "../engine/textures.js";
+import { addCeilingBulb } from "../decor/ceiling-bulb.js";
+import { BULBS } from "./room-lamp.js";
 import { addSnakePlant } from "../decor/snake-plant.js";
 
 // Ruang kerja, bisa dipakai salat berdua (X 2.765 -> 4.87, Z 0.13 -> 2.535).
 // Dinding: setengah bawah sage green, sisanya putih.
 // Meja menempel di dinding lorong (Z 2.535). Kiblat ke dinding belakang rumah (Z 0.13),
 // jadi lantai di antaranya dibiarkan kosong.
-export function buildStudy({ scene, groups, finish }) {
+export function buildStudy({ groups, finish }) {
   const { furniture } = groups;
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.8, ...o });
   const paint = (w, h, draw, rx = 1, ry = 1) => {
@@ -349,25 +351,13 @@ export function buildStudy({ scene, groups, finish }) {
   wash.rotation.y = Math.PI;
   wash.castShadow = wash.receiveShadow = false;
 
-  // ---------- Bohlam Philips LED 8 W di fitting plafon, menempel tanpa kabel gantung ----------
-  const lampX = 3.82, lampZ = 1.33;
-  const bulb = group(lampX, CEILING_Y, lampZ);
-  const turn = (mat, pts) => { put(bulb, new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 36), mat, 0, 0, 0).castShadow = false; };
-  const matHolder = std({ color: 0xf5f5f3, roughness: 0.4, side: THREE.DoubleSide });
-  const matBulb = std({ color: 0xffffff, emissive: 0xf2f7ff, side: THREE.DoubleSide });
-  turn(matHolder, [[0.001, 0], [0.050, 0], [0.050, -0.010], [0.034, -0.018], [0.026, -0.030], [0.024, -0.050], [0.001, -0.050]]); // fitting
-  turn(matHolder, [[0.016, -0.050], [0.020, -0.066], [0.028, -0.092]]); // badan bohlam
-  turn(matBulb, [[0.028, -0.092], [0.030, -0.110], [0.029, -0.125], [0.022, -0.142], [0.011, -0.151], [0.001, -0.153]]);
-  const light = new THREE.PointLight(0xf3f7ff, 0, 4.5, 1.5);
-  light.position.set(lampX, CEILING_Y - 0.30, lampZ);
-  scene.add(light);
+  const { at: [lampX, lampZ], color } = BULBS.back;
+  const bulb = addCeilingBulb(furniture, lampX, CEILING_Y, lampZ, color);
 
   return {
     setMood(mood) {
-      const [power, shine, warm] = { day: [1.6, 0.9, 0.25], sunset: [2.6, 1.0, 0.75], night: [3.6, 1.3, 0.95] }[mood];
-      light.intensity = power;
-      matBulb.emissiveIntensity = shine;
-      glow.opacity = warm;
+      bulb.setMood(mood);
+      glow.opacity = { day: 0.25, sunset: 0.75, night: 0.95 }[mood];
       M.bulb.emissiveIntensity = { day: 0.2, sunset: 1.0, night: 1.6 }[mood];
       M.screen.emissiveIntensity = { day: 0.35, sunset: 0.6, night: 0.8 }[mood];
     },

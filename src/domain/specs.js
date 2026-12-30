@@ -141,8 +141,18 @@ export const ROOM_SPECS = {
     ["Ukuran ruang", "2,10 × 2,50 m", "Bersih antar dinding, belum termasuk bagian pintu"],
     ["Bagian pintu", "0,79 × 0,41 m", "Dinding pintu maju ke lorong, 25 cm dari bukaan pintu kamar mandi"],
     ["Jendela depan", "0,94 × 1,81 m", "Tepi bawah 93 cm dari lantai"],
-    ["Kasur", "1,90 × 1,40 m"],
-    ["Lemari", "1,19 × 0,50 m", "Tinggi 2,05 m"],
+    ["Kasur", "140 × 200 cm", "In the box, sudah ada. Kepala di dinding kanan, jauh dari jendela. Tebal 20 cm masih perkiraan"],
+    ["Divan", "140 × 200 cm", "Box laci cream, 2 laci di sisi jalur jalan. Tinggi 28 cm masih perkiraan. Rp460.533"],
+    ["Karpet", "2,00 × 2,91 m", "Bludru meteran abu muda, tebal 5 mm. Celah 10 cm di dinding kanan ditutup sisa potongannya. Beli 3 m, Rp27.999 per meter"],
+    ["Lemari", "120 × 50 × 185 cm", "Besi putih, 2 pintu geser, satu cermin. Rp1.762.000"],
+    ["Jalur jalan", "60 cm", "Antara kasur dan lemari. Pintu lemari digeser, jadi tidak memakan jalur"],
+    ["Nakas", "2 ambalan 60 × 20 cm", "Satu untuk tiap orang, 54 dan 90 cm dari lantai. Rp53.890 per papan"],
+    ["Lampu dinding", "14 × 6 cm", "2 buah, akrilik warm white, satu untuk tiap orang. Rp32.900 per buah"],
+    ["Lampu plafon", "8 watt", "1 bohlam Philips LED kuning hangat, fitting menempel plafon. Rp22.900 + fitting Rp13.500"],
+    ["Gorden", "2 lembar, tinggi 200 cm", "Blackout cream, menutup penuh ke arah carport. Rp98.002 per lembar"],
+    ["Sprei", "140 × 200 cm", "Polos warna latte, dengan sarung bantal dan guling. Rp100.670"],
+    ["Bingkai", "30 × 40 cm", "2 buah di atas kepala kasur, bisa diisi foto berdua. Rp59.900 per buah"],
+    ["Cat dinding", "Terakota lembut", "Setengah bawah setinggi 1 m, sisanya putih. Sekitar 3 kg, Rp15.480 per kg"],
     ["Pintu", "0,74 m", "Dari lorong, membuka ke dalam kamar, tinggi bukaan 2,12 m"],
   ] },
   room_back: { name: "Ruang kerja", rows: [
@@ -177,3 +187,4 @@ export const ROOM_SPECS = {
 
 ROOM_SPECS.room_living_seven = ROOM_SPECS.room_living;
 ROOM_SPECS.room_kitchen_window = ROOM_SPECS.room_kitchen;
+ROOM_SPECS.room_front_window = ROOM_SPECS.room_front;
