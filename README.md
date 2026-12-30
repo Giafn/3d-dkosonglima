@@ -11,23 +11,45 @@ Visualisasi arsitektur 3D interaktif skala **1:1 meter** untuk patokan tukang Ru
 - **3. Pagar Depan:** https://dkosonglima.vercel.app/?mode=pagar
 - **4. Kanopi Alderon RS:** https://dkosonglima.vercel.app/?mode=kanopi
 - **5. Ruang Tamu (bisa dimasuki):** https://dkosonglima.vercel.app/?mode=ruang-tamu
+- **Mode Indoor (per ruangan, tanpa terhalang):** https://dkosonglima.vercel.app/?mode=indoor
 - **6. Rumah Lengkap (Tanpa Garis Ukur):** https://dkosonglima.vercel.app/?mode=lengkap
 
-## Struktur File
-- `index.html` — Build produksi siap tayang (static HTML, langsung dideploy Vercel)
-- `spresso.glb` — Model 3D Suzuki S-Presso teroptimasi (skala 1:1 meter, 8 draw calls)
-- `vercel.json` — Konfigurasi header MIME & immutable cache untuk `spresso.glb`
-- `src/main.js` — Source code utama Three.js (arsitektur rumah, pagar, kanopi, lampu malam, dimensi & UI)
-- `src/living-room.js` — Desain interior ruang tamu + area makan
-- `src/walk.js` — Mode jalan kaki (menoleh, ketuk lantai, WASD, anti tembus dinding)
-- `src/suzuki-spresso.js` — Modul cadangan Suzuki S-Presso prosedural untuk mode offline
-- `src/template.html` — Template HTML/CSS UI mobile-first (HP: model di atas, ukuran di bawah; laptop: panel di kiri)
-- `fonts/` — Font Barlow (lisensi OFL), ikut di-deploy bersama `index.html`
-- `scripts/build.mjs` — Script rebuild `index.html` dari `src/`
-
-## Cara Edit & Rebuild
+## Menjalankan
 ```bash
-npm install
-npm run build:html
+npm install        # sekali saja
+npm run dev        # buka http://localhost:5173, langsung berubah saat kode disimpan
+npm run dev -- --host   # supaya bisa dibuka dari HP di WiFi yang sama
+npm run build      # hasil siap tayang di dist/
+npm run preview    # coba hasil build
 ```
-Lalu `git commit` & `git push` ke branch `main` — Vercel akan otomatis men-deploy versi terbaru ke `dkosonglima.vercel.app`.
+
+## Deploy
+`git push` ke `main`. Vercel menjalankan `npm run build` dan menayangkan `dist/` (diatur di `vercel.json`). Folder `dist/` tidak perlu di-commit.
+
+## Teknologi
+Svelte 5 + Vite untuk UI, Three.js untuk 3D. UI tampil dulu, Three.js dimuat menyusul dalam berkas terpisah.
+
+## Struktur
+Ketergantungan hanya mengarah ke bawah: `ui` → `application` → `domain`. `scene` dan `browser` disambungkan dari luar.
+
+```
+src/
+  domain/        Data murni: mode, sudut pandang, ukuran, batas ruangan. Tanpa Three.js dan DOM
+  application/   session.svelte.js: semua keadaan aplikasi dan aksi pengguna
+  scene/         Dunia 3D, dipakai lewat satu antarmuka: house-scene.js
+    engine/      Renderer, tekstur, material, label
+    camera/      Putar model, bingkai otomatis, jalan kaki
+    house/       Dinding, pintu, jendela, exhaust, atap
+    interior/    Ruang tamu, dapur, kamar, isolasi ruangan (mode Indoor)
+    outdoor/     Tembok, pagar, kanopi, taman, mobil
+  browser/       Alamat halaman, salin/kirim link, layar penuh
+  ui/            Komponen Svelte dan app.css
+public/          Font dan spresso.glb
+```
+
+## Mau ubah apa, buka file mana
+- Angka di panel ukuran: `src/domain/specs.js`
+- Sudut kamera dan nama tombolnya: `src/domain/views.js`
+- Desain dapur: `src/scene/interior/kitchen.js`
+- Dinding dan jendela: `src/scene/house/walls.js`
+- Warna dan tata letak UI: `src/ui/app.css`

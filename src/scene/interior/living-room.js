@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
 // Ruang tamu + makan. Batas bersih: X 0.13 -> 2.635 (2,50 m), Z 2.665 -> 6.335 (3,67 m).
 // Dinding TV hanya ada di Z 4.70 -> 6.335; sebelum itu bukaan ke lorong.
-export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, ceiling }) {
+export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, ceiling, lights }) {
   let seed = 911;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -216,10 +216,12 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
   // Lampu baca dinding
   cyl(furniture, 0.045, 0.045, 0.02, 0.145, FL + 1.78, 4.06, M.black).rotation.z = Math.PI / 2;
   cyl(furniture, 0.008, 0.008, 0.30, 0.29, FL + 1.80, 4.06, M.black, 8).rotation.z = Math.PI / 2 + 0.12;
+  furniture.children.slice(-2).forEach((m) => { m.userData.wall = "w"; });
   const shade = put(furniture, new THREE.CylinderGeometry(0.03, 0.095, 0.11, 28, 1, true), M.black, 0.44, FL + 1.75, 4.06);
   shade.material = M.black.clone();
   shade.material.side = THREE.DoubleSide;
-  put(furniture, new THREE.SphereGeometry(0.03, 14, 10), M.led, 0.44, FL + 1.72, 4.06, false);
+  put(furniture, new THREE.SphereGeometry(0.03, 14, 10), M.led, 0.44, FL + 1.72, 4.06, false).userData.wall = "w";
+  shade.userData.wall = "w";
 
   // ---------- Meja makan 1,10 × 0,60 m, 2 kursi, lampu lampion ----------
   soft(furniture, 0.32, 1.42, F + 0.71, F + 0.745, 2.76, 3.36, M.oak, 0.016);
@@ -267,6 +269,7 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
     leaves.setMatrixAt(i, o.matrix);
   }
   leaves.castShadow = true;
+  leaves.userData.wall = ""; // tanaman berdiri sendiri, jangan ikut hilang bersama dinding
   furniture.add(leaves);
 
   box(furniture, 1.34, 1.98, F, F + 0.012, 5.93, 6.31, M.trunk, false);
@@ -278,7 +281,7 @@ export function buildLivingRoom({ FL, ceilingY, safeTexture, furniture, finish, 
   main.position.set(1.40, FL + 2.45, 4.95);
   const dining = new THREE.PointLight(0xffcf96, 0, 4, 1.7);
   dining.position.set(lx, ly - 0.25, lz + 0.05);
-  finish.add(main, dining);
+  lights.add(main, dining);
 
   return {
     setMood(mood) {

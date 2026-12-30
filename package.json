@@ -1,16 +1,20 @@
 {
   "name": "3d-dkosonglima",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Patokan Tukang 3D Interaktif — Rumah D-05 (5 x 12 m) dengan simulasi Suzuki S-Presso 1:1",
   "scripts": {
-    "build:html": "node scripts/build.mjs"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
-    "rolldown": "^1.6.0"
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.1",
+    "vite": "^8.4.6"
   }
 }
