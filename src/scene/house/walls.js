@@ -64,8 +64,8 @@ export function buildWalls({ groups }) {
   addAlumWindow(0.30, 1.15, 1.15, 2.35, 2.70, true, 0);
   addBoxBounds(2.635, 2.765, FL, Y_TOP, 1.15, 2.60, matInnerWall);
 
-  //    b) Front Bedroom Left Wall / TV Wall (Z 4.70 -> 7.40) — leaves open hallway at Z 2.60 -> 4.70!
-  addBoxBounds(2.635, 2.765, FL, Y_TOP, 4.70, 7.40, matFacadeWhite);
+  //    b) Front Bedroom Left Wall / TV Wall (Z 4.23 -> 7.40) — leaves open hallway at Z 2.665 -> 4.23!
+  addBoxBounds(2.635, 2.765, FL, Y_TOP, 4.23, 7.40, matFacadeWhite);
 
   // 2. Kitchen / Living Divider Wall at Z = 2.535 -> 2.665 (X 0.13 -> 2.70)
   //    Left wall behind dining/kitchen counter (X 0.13 -> 1.78) with pass-through/window above counter
@@ -87,14 +87,14 @@ export function buildWalls({ groups }) {
   //    Left bathroom wall at X = 3.55 -> 3.67 with door opening at Z 3.25 -> 3.98
   addBoxBounds(3.55, 3.67, FL, Y_TOP, 2.665, 3.25, matInnerWall);
   addBoxBounds(3.55, 3.67, FL + 2.08, Y_TOP, 3.25, 3.98, matInnerWall);
-  addBoxBounds(3.55, 3.67, FL, Y_TOP, 3.98, 4.70, matInnerWall);
+  addBoxBounds(3.55, 3.67, FL, Y_TOP, 3.98, 4.635, matInnerWall);
   addInteriorDoor(3.62, 3.96, 0.70, Math.PI * 0.72, true);
 
-  // 5. Front Bedroom Top Wall at Z = 4.635 -> 4.765 (X 2.765 -> 4.87)
-  //    Door opening at X 2.82 -> 3.62, solid wall X 3.62 -> 4.87
-  addBoxBounds(2.765, 3.62, FL + 2.12, Y_TOP, 4.635, 4.765, matInnerWall);
-  addBoxBounds(3.62, 4.87, FL, Y_TOP, 4.635, 4.765, matInnerWall);
-  addInteriorDoor(2.84, 4.72, 0.76, Math.PI * 0.25, false);
+  // 5. Dinding depan kamar depan. Kamarnya berbentuk L: bagian pintu maju ke lorong
+  //    sampai Z 4.23, 25 cm dari bukaan pintu kamar mandi (Z 3.98). Pintunya membuka ke dalam kamar.
+  addBoxBounds(3.55, 4.87, FL, Y_TOP, 4.635, 4.765, matInnerWall);
+  addBoxBounds(2.765, 3.55, FL + 2.12, Y_TOP, 4.23, 4.36, matInnerWall);
+  addInteriorDoor(2.79, 4.295, 0.74, -Math.PI * 0.44, false);
 
   // --- C. ICONIC FRONT FACADE (EXACT MATCH TO PHOTO 2 & PHOTO 3 — NO STAIRS!) ---
   // 1. Recessed Front Entrance Wall at Z = 6.335 -> 6.465 (X 0.13 -> 2.635)

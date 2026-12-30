@@ -94,9 +94,9 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
     draw();
   }
   function moveDoor(dt) {
-    // Pintu terbuka menutupi TV dari sofa: tutup selama duduk, buka lagi begitu berdiri.
+    // Pintu terbuka menutupi TV dari sofa: tutup selama duduk (atau saat 7 orang berkumpul), buka lagi begitu berdiri.
     const seated = viewId === "live_tv" && rig.walk.active && rig.walk.pose.eye < 1.4;
-    const target = doorOpen && !seated ? 1 : 0;
+    const target = doorOpen && !seated && !VIEWS[viewId]?.guests ? 1 : 0;
     door = door < target ? Math.min(target, door + dt / 700) : Math.max(target, door - dt / 700);
     frontDoor.rotation.y = -1.45 * door * (2 - door);
   }
@@ -163,6 +163,9 @@ export function createHouseScene(container, { carUrl, getInsets, onStatus, onWal
     setView(id, instant = false) {
       const view = VIEWS[id];
       viewId = id;
+      const layout = view.guests ? "gather" : "daily";
+      rooms.setLayout(layout);
+      for (const o of groups.furniture.children) if (o.userData.layout) o.visible = o.userData.layout === layout;
       rooms.show(view.room);
       street.visible = !view.room;
       groups.roof.visible = !!view.roof;

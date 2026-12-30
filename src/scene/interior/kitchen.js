@@ -6,7 +6,7 @@ import { WASHER_PIT, aroundPit, joinPattern } from "../house/washer-pit.js";
 // Kaki pendek (sink) di dinding ruang tamu, kaki panjang (kompor, mesin cuci) di dinding kiri.
 // Tinggi meja mengikuti mesin cuci: 85 - 10 (cekungan lantai) + 3 = 78 cm.
 // Ukuran acuan: top table dalam 63,5, KILSVIKEN 56x46, kompor 2 tungku 73x42, Changhong CRF-208 48,6x55,4x126,
-// BERGSHULT 80x20x2,5, HULTARP 60, Electrolux EWF8004E3WB 60x57,5x85.
+// HULTARP 60, Electrolux EWF8004E3WB 60x57,5x85.
 export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lights }) {
   let seed = 4271;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -112,6 +112,7 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
     leaf: std({ color: 0x55783f, roughness: 0.6, side: THREE.DoubleSide }),
     soil: std({ color: 0x4a3626 }),
     amber: std({ color: 0x7a4316, roughness: 0.15, transparent: true, opacity: 0.88 }),
+    led: new THREE.MeshBasicMaterial({ color: 0xffe2b0 }),
     jar: std({ color: 0xdfe9ea, roughness: 0.08, transparent: true, opacity: 0.36 }),
     pasta: std({ color: 0xdcb364 }),
     coffee: std({ color: 0x4b2d1a }),
@@ -324,17 +325,28 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
   cyl(D, 0.054, 0.054, 0.004, 0.56, TOP + 0.099, 0.25, M.soil, 24);
   plant(D, 0.56, TOP + 0.11, 0.25, 0.085, 0.13, 34, 0.036);
 
-  // ---------- Rak dinding 80 x 20 cm, dua tingkat ----------
-  const R = set("w");
-  R.position.z = -1.24; // di atas mesin cuci, berhenti sebelum kompor
-  const rz1 = 1.42, rz2 = 2.22, r1 = FL + 1.54, r2 = FL + 1.90;
-  [r1, r2].forEach((y) => {
-    soft(R, X0 + 0.002, X0 + 0.20, y, y + 0.025, rz1, rz2, M.shelf, 0.002);
-    [rz1 + 0.12, rz2 - 0.12].forEach((z) => {
-      box(R, X0 + 0.001, X0 + 0.17, y - 0.008, y, z - 0.01, z + 0.01, M.black);
-      box(R, X0 + 0.001, X0 + 0.009, y - 0.008, y + 0.075, z - 0.01, z + 0.01, M.black);
-    });
-  });
+  // ---------- Kabinet atas oak: satu saja, tinggi 70, dalam 30 cm ----------
+  // Di atas kompor dibiarkan kosong, sudut dekat sink hanya ambalan tipis, supaya dapur tetap lega.
+  const U = set("w");
+  const u1 = F + 1.38, u2 = F + 2.08, ux = X0 + 0.30, uz1 = Z0 + 0.004, uz2 = 1.02, uzm = (uz1 + uz2) / 2;
+  box(U, X0, ux - 0.017, u1, u2, uz1, uz2, M.oak);
+  [[uz1, uzm], [uzm, uz2]].forEach(([a, b]) => soft(U, ux - 0.016, ux, u1 + G, u2 - G, a + G, b - G, M.oak, 0.002));
+  // Dua ambalan oak tipis, dalam 20 cm
+  const r1 = F + 1.50, r2 = F + 1.84;
+  [r1, r2].forEach((y) => soft(U, X0 + 0.002, X0 + 0.20, y, y + 0.025, 1.83, 2.50, M.oak, 0.002));
+  // LED di bawah kabinet. Cahayanya di keramik cukup selembar gradasi, tanpa lampu tambahan yang berat di HP.
+  box(U, X0 + 0.030, X0 + 0.042, u1 - 0.006, u1, uz1 + 0.03, uz2 - 0.03, M.led, false);
+  const glow = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, map: paint(16, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#ffd9a0"); g.addColorStop(0.35, "#7a6242"); g.addColorStop(1, "#000000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }) });
+  const wash = put(U, new THREE.PlaneGeometry(uz2 - uz1, u1 - TOP), glow, X0 + 0.0095, (u1 + TOP) / 2, uzm, false);
+  wash.rotation.y = Math.PI / 2;
+  wash.receiveShadow = false;
+  const R = set("w"); // isi ambalan
+  R.position.z = 0.355;
   const a1 = r1 + 0.025, a2 = r2 + 0.025;
   for (let i = 0; i < 5; i++) cyl(R, 0.088, 0.055, 0.010, 0.235, a1 + 0.006 + i * 0.011, 1.54, i % 2 ? M.linen : M.ceramic, 36);
   for (let i = 0; i < 3; i++) lathe(R, [[0, 0], [0.03, 0], [0.066, 0.045], [0.062, 0.045], [0.028, 0.006], [0, 0.006]], i === 1 ? M.olive : M.ceramic, 0.235, a1 + i * 0.018, 1.74);
@@ -357,7 +369,7 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
 
   // ---------- Rel gantung 60 cm di dinding ruang tamu ----------
   const H = set("s");
-  const ry = FL + 1.44, rz = Z1 - 0.055;
+  const ry = FL + 1.30, rz = Z1 - 0.055;
   cyl(H, 0.008, 0.008, 0.60, 0.60, ry, rz, M.black, 14).rotation.z = Math.PI / 2;
   [0.34, 0.86].forEach((x) => { cyl(H, 0.007, 0.007, 0.05, x, ry, rz + 0.025, M.black, 10).rotation.x = Math.PI / 2; });
   [0.42, 0.53, 0.64, 0.78].forEach((x) => { put(H, new THREE.TorusGeometry(0.012, 0.002, 6, 18, Math.PI * 1.5), M.black, x, ry - 0.006, rz, false).rotation.y = Math.PI / 2; });
@@ -453,6 +465,9 @@ export function buildKitchen({ FL, ceilingY, safeTexture, furniture, finish, lig
   lights.add(lamp);
 
   return {
-    setMood(mood) { lamp.intensity = { day: 1.4, sunset: 2.4, night: 3.5 }[mood]; },
+    setMood(mood) {
+      lamp.intensity = { day: 1.4, sunset: 2.4, night: 3.5 }[mood];
+      glow.opacity = { day: 0.22, sunset: 0.45, night: 0.6 }[mood];
+    },
   };
 }

@@ -11,14 +11,15 @@ export function createRoomView({ scene, houseGroup, finish, furniture, frontDoor
   group.visible = false;
   scene.add(group);
 
-  let current = null, showFurniture = true;
-  let parts = []; // { obj, sides: "w" | "e" | "n" | "s" (boleh gabungan), furn }
+  let current = null, showFurniture = true, layout = "daily";
+  let region = null; // bagian ruangan yang sedang dibangun
+  let parts = []; // { obj, inner, sides: "w" | "e" | "n" | "s" (boleh gabungan), furn }
   let owned = []; // geometri hasil potong, dibuang saat ganti ruangan
   const box = new THREE.Box3(), mid = new THREE.Vector3();
 
   function add(obj, sides = "", furn = false) {
     group.add(obj);
-    parts.push({ obj, sides, furn });
+    parts.push({ obj, inner: region.inner, sides, furn });
   }
 
   // Potong kotak ke batas lo..hi, UV ikut dipotong supaya tekstur tidak melar.
@@ -100,6 +101,7 @@ export function createRoomView({ scene, houseGroup, finish, furniture, frontDoor
   }
 
   function build(room) {
+    region = room;
     const { inner: I, outer: O, cut } = room;
     for (const [x1, x2, z1, z2] of aroundPit(...O)) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, FL - 0.004, z2 - z1), baseMat);
@@ -131,7 +133,9 @@ export function createRoomView({ scene, houseGroup, finish, furniture, frontDoor
       // Benda tinggi atau tergantung yang nempel dinding (lemari, TV, bingkai) ikut hilang bersama dindingnya.
       const tall = box.max.y > FL + 1.2;
       const sides = cut ? "" : o.userData.wall ?? (tall ? touching(I) : "");
-      add(o.clone(), sides.length > 1 ? nearest(sides, I) : sides, true);
+      const copy = o.clone();
+      copy.visible = true;
+      add(copy, sides.length > 1 ? nearest(sides, I) : sides, true);
     }
   }
   // Benda di pojok: pilih satu dinding, yaitu yang sejajar sisi panjangnya.
@@ -154,16 +158,17 @@ export function createRoomView({ scene, houseGroup, finish, furniture, frontDoor
       parts = [];
       owned = [];
       current = room ? id : null;
-      if (room) build(room);
+      if (room) [room, ...(room.extra ?? [])].forEach(build);
     },
     setFurniture(on) { showFurniture = on; },
+    setLayout(id) { layout = id; },
     update(camera) {
       if (!current) return;
-      const { inner: I, cut } = ROOMS[current];
+      const { cut } = ROOMS[current];
       const p = camera.position;
-      const hidden = cut ? {} : { w: p.x < I[0], e: p.x > I[1], n: p.z < I[2], s: p.z > I[3] };
-      for (const { obj, sides, furn } of parts) {
-        obj.visible = (!furn || showFurniture) && ![...sides].some((s) => hidden[s]);
+      const behind = { w: (I) => p.x < I[0], e: (I) => p.x > I[1], n: (I) => p.z < I[2], s: (I) => p.z > I[3] };
+      for (const { obj, inner, sides, furn } of parts) {
+        obj.visible = (!furn || showFurniture) && (obj.userData.layout ?? layout) === layout && (!!cut || ![...sides].some((s) => behind[s](inner)));
       }
     },
   };

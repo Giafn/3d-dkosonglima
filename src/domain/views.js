@@ -15,18 +15,20 @@ export const VIEWS = {
   canopy_under: { pos: [2.55, 1.42, 16.4], target: [2.50, 2.72, 9.30],  box: [-0.55, 0.6, 8.5, 5.7, 3.1, 12.0], roof: true, low: true },
   // Ruang tamu. `walk`: berdiri di `at` [x, z] setinggi mata, menghadap `look`.
   live_door:    { walk: true, at: [1.62, 6.02], look: [1.12, 0.95, 3.30], roof: true },
-  live_tv:      { walk: true, at: [0.70, 4.88], eyeH: 1.12, look: [2.60, 1.12, 5.36], roof: true },
+  live_tv:      { walk: true, at: [0.70, 4.80], eyeH: 0.98, look: [2.60, 1.05, 4.80], roof: true },
   live_dine:    { walk: true, at: [1.92, 3.02], look: [0.95, 0.85, 5.55], roof: true },
+  live_seven:   { walk: true, at: [1.72, 6.10], look: [1.42, 0.55, 4.05], roof: true, guests: true },
   live_top:     { pos: [2.30, 10.4, 6.90], target: [1.38, 0.40, 4.50], box: [0.13, 0.12, 2.6, 2.7, 1.8, 6.4], roof: false },
   // Mode Indoor. `room` = kunci ROOMS di rooms.js; arah dipilih agar isi ruangan terlihat semua.
   room_all:     { room: "all",     pos: [-3.6, 11.0, 9.6], target: [0, 0, 0], box: [0, 0, 0, 5, 1.6, 7.41] },
   room_living:  { room: "living",  pos: [5.0, 5.2, 4.2],   target: [0, 0, 0], box: [0, 0, 2.535, 2.765, 3.12, 6.465] },
+  room_living_seven: { room: "living", guests: true, pos: [4.6, 7.4, 5.6], target: [0, 0, 0], box: [0, 0, 2.535, 2.765, 2.4, 6.465] },
   room_kitchen: { room: "kitchen", pos: [4.2, 4.6, -5.0],  target: [0, 0, 0], box: [0, 0, 0, 2.765, 3.12, 2.665] },
   room_kitchen_window: { room: "kitchen", pos: [4.2, 3.6, 5.0], target: [0, 0, 0], box: [0, 0, 0, 2.765, 3.12, 2.665] },
-  room_front:   { room: "front",   pos: [-4.4, 5.0, 4.6],  target: [0, 0, 0], box: [2.635, 0, 4.635, 5, 3.12, 7.41] },
+  room_front:   { room: "front",   pos: [-4.4, 5.0, 4.6],  target: [0, 0, 0], box: [2.635, 0, 4.23, 5, 3.12, 7.41] },
   room_back:    { room: "back",    pos: [-4.4, 5.0, -4.6], target: [0, 0, 0], box: [2.635, 0, 0, 5, 3.12, 2.665] },
   room_bath:    { room: "bath",    pos: [-5.0, 5.0, 3.4],  target: [0, 0, 0], box: [3.55, 0, 2.535, 5, 3.12, 4.765] },
-  room_hall:    { room: "hall",    pos: [-5.0, 4.0, 2.6],  target: [0, 0, 0], box: [2.635, 0, 2.535, 3.67, 3.12, 4.765] },
+  room_hall:    { room: "hall",    pos: [-5.0, 4.0, 2.6],  target: [0, 0, 0], box: [2.635, 0, 2.535, 3.67, 3.12, 4.36] },
 };
 export const WALK_START = { at: [1.68, 8.10], look: [1.62, 1.45, 5.00] };
 
@@ -36,7 +38,7 @@ export const MODE_VIEWS = {
   table:  [["table_iso", "Meja serong"], ["table_side", "Meja samping"]],
   gate:   [["gate_front", "Pagar depan"]],
   canopy: [["canopy_top", "Kanopi atas"], ["canopy_under", "Rangka bawah"]],
-  living: [["live_door", "Dari pintu"], ["live_tv", "Duduk di sofa"], ["live_dine", "Meja makan"], ["live_top", "Dari atas"]],
+  living: [["live_door", "Dari pintu"], ["live_tv", "Duduk di sofa"], ["live_dine", "Dari dapur"], ["live_seven", "7 orang"], ["live_top", "Dari atas"]],
   all:    [],
-  indoor: [["room_all", "Semua ruangan"], ["room_living", "Ruang tamu"], ["room_kitchen", "Dapur"], ["room_kitchen_window", "Dapur sisi jendela"], ["room_front", "Kamar depan"], ["room_back", "Kamar belakang"], ["room_bath", "Kamar mandi"], ["room_hall", "Lorong"]],
+  indoor: [["room_all", "Semua ruangan"], ["room_living", "Ruang tamu"], ["room_living_seven", "Ruang tamu 7 orang"], ["room_kitchen", "Dapur"], ["room_kitchen_window", "Dapur sisi jendela"], ["room_front", "Kamar depan"], ["room_back", "Kamar belakang"], ["room_bath", "Kamar mandi"], ["room_hall", "Lorong"]],
 };

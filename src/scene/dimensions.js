@@ -89,10 +89,10 @@ export function buildDimensions({ groups }) {
   // --- E. DIMENSI RUANG TAMU (mati saat dibuka, nyalakan lewat Lapisan) ---
   addDimLine(0.13, 3.76, 2.635, 3.76, "2.50 m", 0.16, { accent: true, labelYOffset: 0.05, group: jobs.living });
   addDimLine(2.22, 2.665, 2.22, 6.335, "3.67 m", 0.16, { accent: true, labelYOffset: 0.05, group: jobs.living });
-  addDimLine(1.02, 3.95, 1.02, 5.80, "Sofa 1.85", 0.60, { labelYOffset: 0.05, group: jobs.living });
-  addDimLine(2.25, 4.78, 2.25, 6.18, "Rak 1.40", 0.66, { labelYOffset: 0.05, group: jobs.living });
-  addDimLine(0.32, 3.38, 1.42, 3.38, "Meja 1.10", 0.88, { labelYOffset: 0.05, group: jobs.living });
-  addVertDimLine(2.56, 4.60, FL, 3.06, "T 2.94 m", 0, jobs.living);
+  addDimLine(1.02, 3.80, 1.02, 5.80, "Sofa 2.00", 0.60, { labelYOffset: 0.05, group: jobs.living });
+  addDimLine(2.48, 4.23, 2.48, 6.335, "Dinding TV 2.11", 0.66, { labelYOffset: 0.05, group: jobs.living });
+  addDimLine(0.90, 4.45, 2.52, 4.45, "Kosong 1.62", 0.30, { labelYOffset: 0.05, group: jobs.living });
+  addVertDimLine(2.56, 4.17, FL, 3.06, "T 2.94 m", 0, jobs.living);
 
   root.visible = false;
   return {
