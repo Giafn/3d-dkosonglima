@@ -1,5 +1,5 @@
 import { flushSync } from "svelte";
-import { MODES, hasDimensions } from "../domain/modes.js";
+import { MODES, ROOM_SLUGS, hasDimensions } from "../domain/modes.js";
 import { nextMood } from "../domain/moods.js";
 import { ROOM_SPECS, WORK_SPECS } from "../domain/specs.js";
 import { HOUSE_VIEWS, MODE_VIEWS, VIEWS } from "../domain/views.js";
@@ -35,11 +35,11 @@ export class Session {
 
   constructor(navigation) {
     this.#navigation = navigation;
-    const mode = navigation.current();
-    if (mode) this.#enter(mode, true);
+    const place = navigation.current();
+    if (place) this.#enter(place.mode, { instant: true, view: place.view });
     navigation.onChange((next) => {
       if (!next) this.#showHome();
-      else if (next !== this.mode || this.home) this.#enter(next);
+      else if (this.home || next.mode !== this.mode || (next.view && next.view !== this.view)) this.#enter(next.mode, { view: next.view });
     });
   }
 
@@ -57,7 +57,7 @@ export class Session {
   openMode(mode) {
     const fromHome = this.home;
     this.#enter(mode);
-    this.#navigation.open(mode, fromHome);
+    this.#navigation.open(mode, this.view, fromHome);
   }
   goHome() {
     if (!this.#navigation.backToHome()) this.#showHome();
@@ -82,6 +82,8 @@ export class Session {
   // --- Tampilan ---
   setView(view) {
     this.view = view;
+    // Alamat mengikuti ruangan yang dibuka, jadi bisa langsung disalin dari browser.
+    if (this.mode === "indoor") this.#navigation.open("indoor", view, false);
     this.#scene?.setView(view);
   }
   setLayer(id, on) {
@@ -107,8 +109,11 @@ export class Session {
   toggleSheet(id) { this.sheet = this.sheet === id ? null : id; }
 
   // --- Bagikan ---
-  linkFor(mode) { return this.#navigation.urlFor(mode); }
-  nameOf(mode) { return WORK_SPECS[mode].name; }
+  // `view` = ruangan tertentu di mode Indoor (boleh kosong).
+  linkFor(mode, view) { return this.#navigation.urlFor(mode, view); }
+  nameOf(mode, view) {
+    return (ROOM_SLUGS[view] && MODE_VIEWS.indoor.find(([id]) => id === view)?.[1]) || WORK_SPECS[mode].name;
+  }
   notify(text) {
     this.toast = text;
     clearTimeout(this.#toastTimer);
@@ -122,15 +127,15 @@ export class Session {
   }
   #showHome() {
     this.maximized = false;
-    this.#enter("all", false, true);
+    this.#enter("all", { home: true });
   }
-  #enter(mode, instant = false, home = false) {
+  #enter(mode, { instant = false, home = false, view } = {}) {
     const setup = MODES[mode];
     if (!setup.inside) this.#lastOutdoor = mode;
     this.home = home;
     this.sheet = null;
     this.mode = mode;
-    this.view = setup.view;
+    this.view = view ?? setup.view;
     this.dims = setup.dims;
     Object.assign(this.layers, setup.layers);
     this.#sync(instant);

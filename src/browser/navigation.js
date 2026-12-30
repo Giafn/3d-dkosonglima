@@ -1,23 +1,28 @@
-import { MODES, modeFromSlug } from "../domain/modes.js";
+import { MODES, ROOM_SLUGS, modeFromSlug, roomFromSlug } from "../domain/modes.js";
 
-// Alamat halaman: ?mode=tembok. Bentuk lama #mode=tembok dan #tembok tetap dibaca.
+// Alamat halaman: ?mode=tembok, atau ?ruang=dapur untuk satu ruangan. Bentuk lama #mode=tembok dan #tembok tetap dibaca.
 export const navigation = {
+  // { mode, view } atau null kalau di daftar. `view` hanya diisi oleh link ruangan.
   current() {
+    const query = new URLSearchParams(window.location.search);
+    const view = roomFromSlug(query.get("ruang"));
+    if (view) return { mode: "indoor", view };
     const hash = window.location.hash.slice(1);
-    return modeFromSlug(new URLSearchParams(window.location.search).get("mode"))
-      ?? modeFromSlug(hash)
-      ?? modeFromSlug(new URLSearchParams(hash).get("mode"));
+    const mode = modeFromSlug(query.get("mode")) ?? modeFromSlug(hash) ?? modeFromSlug(new URLSearchParams(hash).get("mode"));
+    return mode && { mode };
   },
-  urlFor(mode) {
+  urlFor(mode, view) {
     const url = new URL(window.location.href);
-    url.searchParams.set("mode", MODES[mode].slug);
+    const room = mode === "indoor" && ROOM_SLUGS[view];
+    url.searchParams.delete(room ? "mode" : "ruang");
+    url.searchParams.set(room ? "ruang" : "mode", room || MODES[mode].slug);
     url.hash = "";
     return url.toString();
   },
   // Dari daftar ke pekerjaan menambah riwayat, supaya tombol Back di HP kembali ke daftar, bukan keluar.
-  open(mode, fromHome) {
-    if (fromHome) window.history.pushState({ fromHome: true }, "", this.urlFor(mode));
-    else window.history.replaceState(window.history.state, "", this.urlFor(mode));
+  open(mode, view, fromHome) {
+    if (fromHome) window.history.pushState({ fromHome: true }, "", this.urlFor(mode, view));
+    else window.history.replaceState(window.history.state, "", this.urlFor(mode, view));
   },
   // true = browser mundur sendiri dan `onChange` akan dipanggil.
   backToHome() {

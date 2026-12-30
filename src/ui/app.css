@@ -89,7 +89,6 @@ svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor;
 .room-acts button { min-height: 44px; padding: 0 14px; background: var(--paper); border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); font: 600 15px/1 var(--cond); }
 .app[data-mode="indoor"][data-room="living"] .room-acts { display: flex; }
 .app[data-mode="indoor"] .jobs { display: none; }
-.app[data-mode="indoor"] #layer-sheet .toggle:not(.in-room) { display: none; }
 
 /* Jalan kaki di dalam rumah */
 .walk-pad, .walk-hint { display: none; position: absolute; bottom: 10px; }
@@ -164,6 +163,7 @@ svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor;
 #btn-copy-current { background: var(--ink); color: var(--paper); }
 #share-sheet li button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 16px; border-top: 1px solid var(--line); text-align: left; }
 #share-sheet li span { font-weight: 600; }
+#share-sheet h3 { padding: 18px 16px 8px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 600; }
 
 #copy-toast { position: fixed; left: 50%; top: calc(64px + var(--safe-t)); z-index: 9; padding: 10px 16px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 600; white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity .15s; }
 #copy-toast.show { opacity: 1; }

@@ -22,3 +22,13 @@ export function modeFromSlug(text) {
 
 // Mode yang punya garis ukur.
 export const hasDimensions = (mode) => mode !== "all" && mode !== "indoor";
+
+// Ruangan yang punya link sendiri: ?ruang=dapur
+export const ROOM_SLUGS = {
+  room_living: "ruang-tamu", room_kitchen: "dapur", room_kitchen_window: "dapur-jendela",
+  room_front: "kamar-depan", room_back: "kamar-belakang", room_bath: "kamar-mandi", room_hall: "lorong",
+};
+export function roomFromSlug(text) {
+  const slug = (text ?? "").toLowerCase().trim();
+  return Object.keys(ROOM_SLUGS).find((view) => ROOM_SLUGS[view] === slug) ?? null;
+}
